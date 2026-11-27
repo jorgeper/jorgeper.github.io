@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>daemon: one chat, a crew of agents, and a core that knows nothing</title>
+<meta name="description" content="What daemon is, what it can do, how it is layered, how it got there in ten days, and where it is going.">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #faf9f6; --ink: #1c1c1f; --soft: #45454c; --muted: #73737c; --line: #e3e0d9; --card: #ffffff; --sunk: #f1efea;
+  --accent: #2f62d0; --wait: #d97a00; --work: #2374f2; --ok: #248a52; --ai: #7450cf; --bad: #c8453b;
+  --wait-bg: #fff1dc; --work-bg: #e3eeff; --ok-bg: #e0f3e8; --ai-bg: #eee8fb; --rest-bg: #ecebe7;
+  --screen: #1c1c1e;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121214; --ink: #ececef; --soft: #c9c9cf; --muted: #93939c; --line: #2b2b31; --card: #1a1a1d; --sunk: #18181b;
+    --accent: #82a9ff; --wait: #ffa62b; --work: #5a9bff; --ok: #4cc38a; --ai: #b094ff; --bad: #ff7a6e;
+    --wait-bg: #3a2a10; --work-bg: #14294d; --ok-bg: #12301f; --ai-bg: #271f40; --rest-bg: #242428;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.65 var(--sans); overflow-x: hidden; }
+main { max-width: 44rem; margin: 0 auto; padding: 0 1.15rem 6rem; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); letter-spacing: -0.02em; margin: 0 0 1rem; }
+h2 { font-size: clamp(1.7rem, 5vw, 2.3rem); margin: 0 0 1rem; letter-spacing: -0.01em; }
+h3 { font-size: 1.35rem; margin: 2.6rem 0 0.6rem; }
+h4 { font: 600 1rem/1.3 var(--sans); margin: 1.8rem 0 0.4rem; }
+p { margin: 0 0 1.1rem; }
+a { color: var(--accent); text-underline-offset: 0.15em; }
+strong { font-weight: 650; }
+code { font: 0.86em var(--mono); background: var(--sunk); border: 1px solid var(--line); border-radius: 5px; padding: 0.08em 0.32em; }
+pre { font: 0.8rem/1.55 var(--mono); background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1rem; overflow-x: auto; margin: 0 0 1.3rem; }
+pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+pre .c { color: var(--muted); }
+pre .k { color: var(--accent); }
+pre .s { color: var(--ok); }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1.2rem; }
+li { margin: 0 0 0.45rem; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 3rem 0; }
+blockquote { margin: 1.4rem 0; padding: 0.1rem 0 0.1rem 1.1rem; border-left: 3px solid var(--accent); font: italic 1.15rem/1.5 var(--serif); color: var(--soft); }
+blockquote cite { display: block; font: normal 0.82rem var(--sans); color: var(--muted); margin-top: 0.4rem; }
+
+/* hero */
+.hero { padding: 4.5rem 0 1rem; }
+.kicker { font: 600 0.78rem/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 1.2rem; }
+.lede { font: 1.3rem/1.5 var(--serif); color: var(--soft); margin-bottom: 1.4rem; }
+.byline { font-size: 0.9rem; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin: 2rem 0 0; }
+.stat { border-top: 2px solid var(--ink); padding-top: 0.5rem; }
+.stat b { display: block; font: 600 1.7rem/1 var(--serif); }
+.stat span { font-size: 0.78rem; color: var(--muted); line-height: 1.3; display: block; margin-top: 0.3rem; }
+@media (max-width: 30rem) { .stats { grid-template-columns: repeat(2, 1fr); row-gap: 1.2rem; } }
+
+section { padding-top: 4.5rem; }
+.part { font: 600 0.78rem/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.8rem; }
+
+/* contents */
+.toc { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 1.1rem 1.3rem; margin: 2.5rem 0 0; }
+.toc h2 { font: 600 0.78rem/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.8rem; }
+.toc ol { margin: 0; padding-left: 1.2rem; columns: 2; column-gap: 2rem; font-size: 0.95rem; }
+.toc li { break-inside: avoid; margin-bottom: 0.35rem; }
+.toc a { text-decoration: none; }
+@media (max-width: 34rem) { .toc ol { columns: 1; } }
+
+/* phones */
+.phones { display: flex; gap: 1rem; margin: 1.8rem -1.15rem 1.8rem; padding: 0.3rem 1.15rem 1rem; overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.phones.wide { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); padding-left: max(1.15rem, calc(50vw - 33rem)); padding-right: max(1.15rem, calc(50vw - 33rem)); }
+.phone { flex: 0 0 auto; width: min(72vw, 17.5rem); margin: 0; scroll-snap-align: center; }
+.phone img { display: block; width: 100%; height: auto; border-radius: 26px; border: 5px solid #0b0b0c; outline: 1px solid #3a3a40; background: var(--screen); box-shadow: 0 18px 40px -18px rgba(0,0,0,0.45); }
+.phone figcaption, .shot figcaption { font-size: 0.84rem; line-height: 1.4; color: var(--muted); margin-top: 0.7rem; padding: 0 0.2rem; }
+.phone figcaption b, .shot figcaption b { color: var(--ink); font-weight: 600; }
+.phones.center { justify-content: safe center; }
+
+/* graphics gallery */
+.gfx { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.7rem; margin: 1.6rem 0; }
+.gfx figure { margin: 0; background: var(--screen); border-radius: 16px; padding: 0.5rem 0.4rem 0.2rem; overflow: hidden; border: 1px solid #2c2c31; }
+.gfx img { display: block; width: 123%; max-width: none; height: auto; }
+.gfx figcaption { color: #a2a2aa; font-size: 0.76rem; padding: 0.1rem 0.5rem 0.5rem; }
+
+/* callouts */
+.note { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 1rem 1.2rem; margin: 1.6rem 0; font-size: 0.97rem; }
+.note > :last-child { margin-bottom: 0; }
+.note h4 { margin-top: 0; }
+.journey { margin: 2.4rem 0 1rem; padding: 1.3rem 1.3rem 0.4rem; border-radius: 16px; background: var(--sunk); border: 1px solid var(--line); position: relative; }
+.journey > h3, .journey > h4 { margin: 0 0 0.8rem; font: 600 0.78rem/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--wait); }
+.journey p, .journey li { font-size: 0.98rem; }
+.journey .q { font-style: italic; color: var(--soft); }
+.rule { font: 600 1.2rem/1.4 var(--serif); border-left: 3px solid var(--wait); padding: 0.2rem 0 0.2rem 1rem; margin: 1.5rem 0; }
+
+/* tables */
+.tbl { overflow-x: auto; margin: 0 -1.15rem 1.4rem; padding: 0 1.15rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; min-width: 30rem; }
+th { text-align: left; font-weight: 600; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.8rem 0.5rem 0; border-bottom: 1px solid var(--ink); }
+td { padding: 0.6rem 0.8rem 0.6rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+
+/* diagrams made of boxes */
+.dg { margin: 1.8rem 0; border: 1px solid var(--line); background: var(--card); border-radius: 18px; padding: 1.2rem 1rem 1rem; }
+.dg > figcaption, figure.dg figcaption { font-size: 0.84rem; color: var(--muted); margin-top: 0.9rem; line-height: 1.4; }
+figure { margin: 0; }
+.dg-title { font: 600 0.74rem/1 var(--sans); letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); margin: 0 0 1rem; }
+.row { display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; }
+.row.tight { gap: 0.4rem; }
+.box { border: 1.5px solid var(--line); border-radius: 12px; padding: 0.6rem 0.75rem; background: var(--bg); font-size: 0.86rem; line-height: 1.35; flex: 1 1 8rem; min-width: 0; }
+.box b { display: block; font-size: 0.92rem; }
+.box small { color: var(--muted); font-size: 0.78rem; display: block; margin-top: 0.15rem; }
+.box.you { border-color: var(--wait); background: var(--wait-bg); }
+.box.core { border-color: var(--work); background: var(--work-bg); }
+.box.ai { border-color: var(--ai); background: var(--ai-bg); }
+.box.ok { border-color: var(--ok); background: var(--ok-bg); }
+.box.rest { background: var(--rest-bg); }
+.box.big { padding: 0.9rem; }
+.box .row { margin-top: 0.6rem; }
+.box .box { background: var(--card); }
+.arrow { text-align: center; color: var(--muted); font-size: 0.78rem; line-height: 1.2; padding: 0.45rem 0; }
+.arrow::before { content: "↓"; display: block; font-size: 1.15rem; color: var(--soft); }
+.arrow.both::before { content: "↑↓"; letter-spacing: 0.2em; }
+.arrow.up::before { content: "↑"; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.78rem; color: var(--muted); margin-top: 0.9rem; }
+.legend i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin-right: 0.35rem; vertical-align: -0.05em; border: 1.5px solid; }
+.legend .you { border-color: var(--wait); background: var(--wait-bg); } .legend .core { border-color: var(--work); background: var(--work-bg); }
+.legend .ai { border-color: var(--ai); background: var(--ai-bg); } .legend .ok { border-color: var(--ok); background: var(--ok-bg); }
+.legend .plain { border-color: var(--line); background: var(--bg); }
+
+/* layer stack */
+.stack { display: flex; flex-direction: column; gap: 0.35rem; }
+.layer { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.8rem; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; padding: 0.55rem 0.8rem; background: var(--bg); font-size: 0.86rem; line-height: 1.35; }
+.layer b { font-size: 0.9rem; }
+.layer span { color: var(--soft); }
+.layer code { font-size: 0.78em; }
+.layer.core { border-color: var(--work); background: var(--work-bg); }
+.layer.ai { border-color: var(--ai); background: var(--ai-bg); }
+.layer.you { border-color: var(--wait); background: var(--wait-bg); }
+@media (max-width: 30rem) { .layer { grid-template-columns: 1fr; gap: 0.1rem; } }
+
+/* sequences and flows */
+.seq { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+.seq li { counter-increment: s; display: grid; grid-template-columns: 1.7rem 1fr; gap: 0.7rem; padding: 0.55rem 0; border-bottom: 1px dashed var(--line); margin: 0; font-size: 0.9rem; line-height: 1.4; }
+.seq li:last-child { border-bottom: 0; }
+.seq li::before { content: counter(s); width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--ink); color: var(--bg); font: 600 0.78rem/1.6rem var(--sans); text-align: center; }
+.chip { display: inline-block; font: 600 0.72rem/1 var(--sans); padding: 0.28em 0.55em; border-radius: 99px; border: 1.5px solid var(--line); background: var(--bg); white-space: nowrap; vertical-align: 0.08em; }
+.chip.you { border-color: var(--wait); background: var(--wait-bg); } .chip.core { border-color: var(--work); background: var(--work-bg); }
+.chip.ai { border-color: var(--ai); background: var(--ai-bg); } .chip.ok { border-color: var(--ok); background: var(--ok-bg); } .chip.rest { background: var(--rest-bg); }
+.to { color: var(--muted); margin: 0 0.15rem; }
+.flow { list-style: none; margin: 0; padding: 0 0 0 0.4rem; }
+.flow > li { position: relative; padding: 0 0 1.05rem 1.6rem; margin: 0; border-left: 2px solid var(--line); font-size: 0.9rem; line-height: 1.4; }
+.flow > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.flow > li::before { content: ""; position: absolute; left: -0.5rem; top: 0.15rem; width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--line); border: 2px solid var(--card); }
+.flow > li.d::before { background: var(--work); } .flow > li.y::before { background: var(--wait); } .flow > li.a::before { background: var(--ai); }
+.flow > li.f::before { background: var(--ok); } .flow > li.r::before { background: var(--muted); }
+.flow b { font-family: var(--mono); font-size: 0.86rem; }
+.flow small { display: block; color: var(--muted); font-size: 0.8rem; }
+.flow .out { display: block; color: var(--soft); font-size: 0.8rem; margin-top: 0.15rem; }
+.flow .out i { font-style: normal; color: var(--bad); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+@media (max-width: 34rem) { .grid2 { grid-template-columns: 1fr; } }
+.tree { font: 0.8rem/1.6 var(--mono); white-space: pre; overflow-x: auto; margin: 0; }
+.tree .c { color: var(--muted); }
+
+/* the live sprite */
+.stage { display: grid; grid-template-columns: auto 1fr; gap: 1.2rem; align-items: center; background: var(--screen); color: #ececef; border-radius: 20px; padding: 1.2rem; margin: 1.8rem 0; border: 1px solid #2c2c31; }
+.stage canvas { image-rendering: pixelated; width: 9rem; height: 9rem; display: block; }
+.stage .who { font: 600 1.05rem var(--sans); }
+.stage .what { font-size: 0.84rem; color: #a2a2aa; margin: 0.2rem 0 0.8rem; min-height: 2.4em; }
+.stage .btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.stage button { font: 500 0.82rem var(--sans); color: #ececef; background: #2c2c30; border: 1px solid #3a3a40; border-radius: 99px; padding: 0.4rem 0.8rem; cursor: pointer; }
+.stage button[aria-pressed="true"] { background: #6a8fc4; border-color: #6a8fc4; color: #fff; }
+.stage .pick { display: flex; gap: 0.4rem; margin-top: 0.8rem; }
+.stage .pick button { padding: 0.25rem; border-radius: 12px; line-height: 0; }
+.stage .pick canvas { width: 2.6rem; height: 2.6rem; }
+.stage .bubble { background: #2c2c2e; border-radius: 18px; padding: 0.6rem 0.9rem; font-size: 0.92rem; display: inline-block; margin-top: 0.9rem; position: relative; }
+.stage .react { display: flex; gap: 0.2rem; margin-top: 0.5rem; }
+.stage .react button { font-size: 1.15rem; padding: 0.25rem 0.5rem; background: #232326; }
+.stage .mine { position: absolute; right: -0.4rem; bottom: -0.7rem; background: #1c1c1e; border-radius: 99px; padding: 0 0.3rem; font-size: 0.95rem; }
+@media (max-width: 30rem) { .stage { grid-template-columns: 1fr; justify-items: center; text-align: center; } .stage .btns, .stage .pick, .stage .react { justify-content: center; } }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.7rem; margin: 1.4rem 0; }
+.cols .note { margin: 0; }
+.tag { font: 600 0.7rem/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.3em 0.55em; border-radius: 6px; background: var(--rest-bg); color: var(--soft); white-space: nowrap; }
+.tag.built { background: var(--ok-bg); color: var(--ok); } .tag.designed { background: var(--work-bg); color: var(--work); } .tag.idea { background: var(--ai-bg); color: var(--ai); }
+footer { margin-top: 5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <p class="kicker">A personal agent system · November 2026</p>
+  <h1>One chat, a crew of agents, and a core that knows nothing</h1>
+  <p class="lede">daemon is an assistant that is always on, lives on my own machine, and talks to me in one conversation on my phone. Behind that conversation it runs a crew of Claude sessions: it hands them work, carries their questions to me, keeps what they make, remembers what I tell it, and, when I ask, runs a whole software factory that takes an issue from idea to merged code. This is what it does, how it is put together, and how it got here in ten days.</p>
+  <p class="byline">Jorge Pereira · written from the project's specs, 84 issues and the working sessions</p>
+  <div class="stats">
+    <div class="stat"><b>10</b><span>days from first design to release candidate 24</span></div>
+    <div class="stat"><b>0</b><span>models inside the core: it only stores, routes, starts and stops</span></div>
+    <div class="stat"><b>~70</b><span>tools the front daemon holds, each one row naming one core call</span></div>
+    <div class="stat"><b>1,840</b><span>tests, one of which keeps the layers honest</span></div>
+  </div>
+</header>
+
+<div class="phones center wide">
+  <figure class="phone"><img src="img/chat-noted.webp" alt="The chat: a message of mine, two grey lines saying what was remembered, a reply with two files attached, and a line from a project" width="786" height="1704"><figcaption><b>One conversation.</b> I mention my plumber and that I am vegetarian; two grey lines say what was kept. The reply carries two files a task made. Below, a software project reports a step.</figcaption></figure>
+  <figure class="phone"><img src="img/sheet-top.webp" alt="The activity sheet with a Waiting for you group and a Working now group" width="786" height="1704" loading="lazy"><figcaption><b>Everything behind it.</b> Tap the name: what waits for me (orange) and what is being worked on right now (blue), across errands and code alike.</figcaption></figure>
+  <figure class="phone"><img src="img/f-item3.webp" alt="An item page in the software factory: Greet by name, reviewed, waits for you, with Approve and Ask for changes" width="786" height="1704" loading="lazy"><figcaption><b>A pull request, from the sofa.</b> A coder wrote it, a reviewer read it, and it waits for my yes. Approve is one tap, or one sentence in the chat.</figcaption></figure>
+  <figure class="phone"><img src="img/gfull-spend.webp" alt="Replies with small inline graphics: a sparkline, a ring, a split bar" width="786" height="1704" loading="lazy"><figcaption><b>And it has taste.</b> Small graphics drawn inside replies, a pixel-art face it drew for itself, and reactions both ways.</figcaption></figure>
+</div>
+
+<nav class="toc" aria-label="Contents">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#why">The idea in one minute</a></li>
+    <li><a href="#product">What it does</a></li>
+    <li><a href="#delight">The delighters</a></li>
+    <li><a href="#principles">The principles</a></li>
+    <li><a href="#loops">Loops</a></li>
+    <li><a href="#factory">The software factory</a></li>
+    <li><a href="#architecture">How it is made</a></li>
+    <li><a href="#pieces">The big pieces, one by one</a></li>
+    <li><a href="#future">What comes next</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ 1 -->
+<section id="why">
+<p class="part">1 · The idea in one minute</p>
+<h2>I was the scheduler</h2>
+
+<p>Working with coding agents had turned me into a switchboard operator. One session to send an email, one to add a note, one to look something up, one deep in a refactor. The sessions were capable. I was the one remembering which of them was waiting for an answer.</p>
+
+<p>What I wanted was one thing to talk to. Say what I want in plain words, from wherever I am, and have it dealt with. It should keep running when I close the laptop, survive a reboot with everything intact, speak first when something finishes, and be entirely mine: my machine, my files, my Claude login, nothing hosted.</p>
+
+<p>That is daemon. The name is from <em>Snow Crash</em>, where daemons are the software servants of the Metaverse. Everyone names their own and gives it a character. Mine is Hiro.</p>
+
+<p>The part I did not expect is what happened once the base was right. Each new thing I asked for turned out to be mostly a combination of things that were already there. A pixel-art face for the daemon was a skill, a task and one tool. A software factory was a table and eight short instruction files. The system started inspecting and extending itself with its own tools. That compounding is the real subject of this piece, and the reason for it is one decision made on the first day:</p>
+
+<p class="rule">The core runs no model and knows nothing about the work. It starts sessions, carries messages, keeps time and remembers. Everything specific to a kind of work is a file you install.</p>
+
+<figure class="dg">
+  <p class="dg-title">The whole thing on one screen</p>
+  <div class="row">
+    <div class="box you"><b>Terminal chat</b><small>daemon chat</small></div>
+    <div class="box you"><b>Chat page on a phone</b><small>over my own Tailscale network</small></div>
+    <div class="box you"><b>Command line</b><small>daemon &lt;command&gt;</small></div>
+  </div>
+  <div class="arrow both">one local API, the same calls for all three</div>
+  <div class="box core big"><b>The core</b><small>one background process, no model in it</small>
+    <div class="row">
+      <div class="box">Conversation</div><div class="box">Tasks &amp; questions</div><div class="box">Schedules</div><div class="box">Loops</div><div class="box">Memory</div><div class="box">Artifacts</div>
+    </div>
+    <div class="row"><div class="box"><b>The store</b><small>one SQLite file: the only source of truth</small></div></div>
+  </div>
+  <div class="arrow both">starts sessions, delivers messages · sessions answer only by calling core tools</div>
+  <div class="row">
+    <div class="box ai"><b>The front daemon</b><small>the only voice I hear. No shell.</small></div>
+    <div class="box ai"><b>Workers</b><small>one task each, full Claude Code</small></div>
+    <div class="box ai"><b>Named daemons</b><small>coder, reviewer, designer… with their own skills and model</small></div>
+  </div>
+  <div class="arrow up">installed as plain files</div>
+  <div class="row">
+    <div class="box ok"><b>Bundles</b><small>daemons, loops, connectors</small></div>
+    <div class="box ok"><b>Skills</b><small>core skills and ones I approve</small></div>
+    <div class="box ok"><b>Soul, profile, memory</b><small>SOUL.md, USER.md, MEMORY.md</small></div>
+  </div>
+  <div class="legend"><span><i class="you"></i>where I am</span><span><i class="core"></i>code, no model</span><span><i class="ai"></i>Claude sessions</span><span><i class="ok"></i>files I install or edit</span></div>
+</figure>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="product">
+<p class="part">2 · What it does</p>
+<h2>A tour, on the phone</h2>
+
+<p>Everything in this section is built and in daily use. The screenshots are the real chat page at a phone's size, running against sample data.</p>
+
+<h3>Hand things off and keep talking</h3>
+<p>I type "email Max that I'll be ten minutes late, and add oat milk to the shopping note". Two tasks start in the background, I get a short "on it", and I can ask for something else at once. Each result comes back into the same chat when it is ready. If a task needs to know something, the question arrives in plain words, sometimes with choices to tap, and my answer is carried back.</p>
+<p>The assistant I talk to, the <strong>front daemon</strong>, never does long work itself. It answers small things, and hands anything longer to a <strong>worker</strong>, which is a full Claude Code session with a shell, the web and my files. Up to five run at once and the rest queue.</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/chat-end.webp" alt="A drafted reply with three choices to tap, a message that failed to send, typing dots with a Stop button and a line saying what the daemon is doing" width="786" height="1704" loading="lazy"><figcaption><b>Questions come with choices.</b> Under the typing dots, a line says what it is doing right now, and Stop interrupts it.</figcaption></figure>
+  <figure class="phone"><img src="img/chat-up.webp" alt="A booking confirmation, a map image sent by the daemon, and photos sent by me" width="786" height="1704" loading="lazy"><figcaption><b>Pictures both ways.</b> I can send photos; it can send images back. Location data is stripped from anything I upload.</figcaption></figure>
+  <figure class="phone"><img src="img/task.webp" alt="A task's page: model, state, started, folder, its artifacts, with Talk to it and Stop" width="786" height="1704" loading="lazy"><figcaption><b>Every task has a page:</b> its model, its state, what it was asked, its folder, what it made. And a button: Talk to it.</figcaption></figure>
+</div>
+
+<h3>Step past the assistant when you want to</h3>
+<p>Normally the front daemon stands between me and every worker, so the conversation reads like talking to one person. When a task deserves a real conversation, such as talking a design through, I open a <strong>direct line</strong>: <code>/talk</code>, or the button. From then on my messages go to that worker and its questions come straight to me. The chat opens with the worker's whole history as messages: the brief it was given, its questions, the answers, its reports, the documents it handed in, and, folded between them, every tool it called. When the task is over the chat stays, read-only.</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/worker-top.webp" alt="A chat with a worker: the brief from Hiro, a question, the answer, a report" width="786" height="1704" loading="lazy"><figcaption><b>A worker's chat.</b> What it was asked, what it asked back, and what it reported, as a conversation.</figcaption></figure>
+  <figure class="phone"><img src="img/worker-activity.webp" alt="The same chat with a folded group of steps opened, showing files read, and a table in a report" width="786" height="1704" loading="lazy"><figcaption><b>Under the covers.</b> "4 steps" unfolds into what it actually did. Reports draw tables, and documents arrive as cards.</figcaption></figure>
+  <figure class="phone"><img src="img/details.webp" alt="A message's details: who said it, the task behind it, how long after my message it came, the model" width="786" height="1704" loading="lazy"><figcaption><b>Details on any message:</b> the task and daemon behind it, how long it took, the model, what the turn cost.</figcaption></figure>
+</div>
+
+<h3>It speaks first</h3>
+<p>"Remind me every weekday at 8 to look at my to-dos." "At six, tell me how the long task went." A <strong>schedule</strong> fires at a time or on a repeating rule and wakes the front daemon as if I had just asked, so the reminder arrives in the same voice, with the whole conversation behind it. A schedule can be quiet: "check every two hours whether Marta sent the quote, and tell me only if she did".</p>
+
+<h3>It remembers, and says so</h3>
+<p>I do not fill in a profile. I talk, and daemon picks up what will matter later: people and how they relate to me, tastes, plans with dates, corrections. Each time it keeps something a grey line says so, and a tap on that line forgets or edits it. Lasting facts about me go to a <strong>profile</strong> that every worker reads; passing ones go to <strong>memory</strong>, where the recent ones stay "in mind" and the rest wait on file until a message brings them up. Everything ever said is searchable. How eagerly it remembers is a setting I change by asking: "remember more".</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/memory.webp" alt="The Memory view: eagerness Low, Normal, High; the profile; an offered line; entries by section marked in mind or on file" width="786" height="1704" loading="lazy"><figcaption><b>The Memory view.</b> Eagerness, my profile, and each thing noted, marked "in mind" or "on file".</figcaption></figure>
+  <figure class="phone"><img src="img/schedule.webp" alt="A schedule's page: what it does, when it comes due next, its history, Pause and Remove" width="786" height="1704" loading="lazy"><figcaption><b>A schedule's page:</b> what it does, the next times it comes due, its last firings, Pause and Remove.</figcaption></figure>
+  <figure class="phone"><img src="img/slash.webp" alt="Typing /mem suggests /memory, /memory forget, /memory edit, /search and /memory eagerness" width="786" height="1704" loading="lazy"><figcaption><b>Slash commands, found by any part.</b> <code>/mem</code> finds everything about memory; <code>/eag</code> finds eagerness.</figcaption></figure>
+</div>
+
+<h3>It keeps what the work produced</h3>
+<p>Each task works in a folder of its own, which is thrown away a week after the task closes. What is worth keeping, a report, a picture, a spreadsheet, a spec, the task names when it reports, and the core copies it into a store of <strong>artifacts</strong>. They show as cards in the chat, open on the phone, and can be downloaded, shared or copied. A long text is handed over as a document to read, drawn like a message, not pasted into the chat as a wall.</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/artifact-open.webp" alt="The Artifacts list with one opened: Read, Download, Copy, Its task, Delete" width="786" height="1704" loading="lazy"><figcaption><b>Artifacts.</b> Every kept file with the task it came from. Deleting one is mine alone; the daemon cannot.</figcaption></figure>
+  <figure class="phone"><img src="img/doc.webp" alt="A markdown spec rendered as a page with a table and a numbered list" width="786" height="1704" loading="lazy"><figcaption><b>A document, read in place.</b> A designer daemon's spec, with its table, on the phone.</figcaption></figure>
+</div>
+
+<h3>It has specialists, skills and connected tools</h3>
+<p>A <strong>named daemon</strong> is a worker with a fixed job: a folder with its instructions, optionally its own model, and the skills it may use. "Have the reviewer look at this." The same job is done the same way each time, and a cheap model can take the simple ones. A <strong>skill</strong> is a folder of know-how a session loads when it needs it. Skills I write are approved by me; a daemon can draft one, and it goes in only on my typed yes. <strong>Core skills</strong> ship with daemon itself. MCP servers I set up become <strong>connected tools</strong>, handed to workers by an explicit list.</p>
+<p>All of it can be browsed from the phone: each daemon with its instructions, its soul, its skills and every tool it holds, down to the core call behind each one.</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/setup.webp" alt="Daemons, loops, skills and tools: Hiro, worker, note-summary; the factory loop; two skills; MCP servers" width="786" height="1704" loading="lazy"><figcaption><b>What it is made of.</b> Daemons, loops, skills, and where tools come from.</figcaption></figure>
+  <figure class="phone"><img src="img/setup-front2.webp" alt="The front daemon's page: Read, Glob and Grep only, no shell and no network; its core tools with the call each makes" width="786" height="1704" loading="lazy"><figcaption><b>The front daemon, laid bare.</b> No shell, no network. Each tool shows the core call it makes: <code>task_start → task.spawn</code>.</figcaption></figure>
+  <figure class="phone"><img src="img/setup-skill.webp" alt="A skill's page: approved, from you, used by worker and note-summary, its files" width="786" height="1704" loading="lazy"><figcaption><b>A skill:</b> who wrote it, who may use it, its files, and its text to read.</figcaption></figure>
+</div>
+
+<h3>It runs loops over a backlog</h3>
+<p>The largest thing daemon does is work a list of items through fixed steps with a crew of daemons, stopping where I chose to be asked. The first such <strong>loop</strong> is a software factory over GitHub issues. It has <a href="#factory">its own section</a>.</p>
+
+<h3>The full list</h3>
+<div class="tbl"><table>
+<tr><th>Capability</th><th>What it means</th></tr>
+<tr><td>One conversation</td><td>Terminal and phone show the same chat. It survives restarts and fresh sessions of the front daemon.</td></tr>
+<tr><td>Tasks</td><td>Background workers, up to five at once, with questions carried to me and answers carried back. Stop, rename, reopen.</td></tr>
+<tr><td>Direct lines</td><td>Talk straight to a worker, with its whole history and live activity. Read-only once it is over.</td></tr>
+<tr><td>Named daemons</td><td>Specialists with their own instructions, model and skills, installed as bundles.</td></tr>
+<tr><td>Skills</td><td>Core skills that ship with daemon; mine, approved by me; ones a daemon drafts, added on my yes.</td></tr>
+<tr><td>Connected tools</td><td>MCP servers handed to sessions by list, with include and exclude filters.</td></tr>
+<tr><td>Schedules</td><td>Once or repeating, quiet or not; made by asking; paused and removed from the phone.</td></tr>
+<tr><td>Memory</td><td>Profile, memory in mind and on file, the past; eagerness; "Noted" lines; a first interview; one search over all three.</td></tr>
+<tr><td>Artifacts</td><td>What tasks made, kept until I delete it; documents read in place; download, share, copy.</td></tr>
+<tr><td>Projects and loops</td><td>A backlog worked by daemons through a table of states, in rounds I pick, reshaped by asking or from a page.</td></tr>
+<tr><td>Images</td><td>Photos in, images out, metadata stripped.</td></tr>
+<tr><td>Reactions</td><td>Any emoji, both ways; a thumbs-up on a question is a yes.</td></tr>
+<tr><td>Sprites</td><td>A pixel-art character the daemon draws for itself, with six animations for what it is doing.</td></tr>
+<tr><td>Inline graphics</td><td>Sixteen kinds of small graphic inside replies, as an experiment I can switch off.</td></tr>
+<tr><td>Usage</td><td>Tokens and cost per day, model and task; my plan's limits; "what did that cost?" answered in chat.</td></tr>
+<tr><td>Self-description</td><td><code>/tools</code>, <code>/daemons</code>, <code>/skills</code>, <code>/mcp</code>, <code>/status</code>, a doctor, and a developer page.</td></tr>
+<tr><td>Releases</td><td>A stable daemon that runs only tagged releases, updated with one command, with backup and rollback.</td></tr>
+</table></div>
+
+<div class="phones">
+  <figure class="phone"><img src="img/sheet-rows.webp" alt="The sheet's rows: All tasks, Schedules, Projects, Edit your daemon, Artifacts, Memory, Daemons loops skills and tools, Settings" width="786" height="1704" loading="lazy"><figcaption><b>One sheet under the name</b> holds every view: tasks, schedules, projects, the sprite, artifacts, memory, the parts list, settings.</figcaption></figure>
+  <figure class="phone"><img src="img/settings.webp" alt="Settings: reactions level, how eagerly it remembers, profile learning, developer mode" width="786" height="1704" loading="lazy"><figcaption><b>Settings I change while talking</b> have a control here and a slash command. What the config file sets is shown below, read-only.</figcaption></figure>
+  <figure class="phone"><img src="img/developer2.webp" alt="The developer page: plan limits and usage by day and model" width="786" height="1704" loading="lazy"><figcaption><b>Developer mode:</b> the installed version, plan limits, usage by model, the log, and the doctor's checks.</figcaption></figure>
+</div>
+
+<div class="journey">
+  <h3>The journey there · the product</h3>
+  <p>The first design, on 17 November, described "a baby OpenClaw / Hermes / Dot, built for one person on their own machine". Step one, the core, the command line and a terminal chat, was built the next day in 85 commits. The phone page, schedules, pictures and named daemons came the day after; folders, watches and the direct line the day after that; memory on the 23rd.</p>
+  <p>Then the direction changed. On the 24th, asked what to work on next, Claude suggested push notifications, cost tracking and backups. I went the other way: make the stable daemon something I could try on my phone twenty times a day. That set the rhythm for everything since. Describe a thing, often by dictation, often with a screenshot of an app I like for reference. Build it on a branch. Install the branch on Hiro. Try it on the phone. Correct. Release. Twenty-three release candidates went out in under two days.</p>
+  <p>Most of what you see above was found by using it, not planned:</p>
+  <ul>
+    <li><strong>The gesture nobody could find.</strong> Reply-to-a-message shipped behind a long press. I asked whether it had been installed at all. That led to the message menu that dims the page, and to a bar that says "a new version of this page is ready".</li>
+    <li><strong>The phantom task.</strong> The sheet said a task was waiting for me; Hiro said nothing was. Both were right. In a direct line a worker could only speak by asking a question, so its parting "Anything else you want me to check for today?" was an open question for ever. Workers got a third tool, <code>say</code>.</li>
+    <li><strong>The keyboard gap.</strong> A strip of dead space sat between the message box and the phone's keyboard. Four fixes were guessed blind. One made the text box vanish: "Whatever you did just made things worse; now I don't even see the text box to type." Then we stopped guessing and added a measurements section to the developer page. Three numbers settled it: screen 874, window 812, safe area 62. The window was short by exactly the status bar, because the page had asked to draw under it. One line of markup.</li>
+    <li><strong>Where a feature is reached.</strong> <code>/recycle</code> answered "terminal only" on the phone for no reason except that nobody had added it. Now every feature decides on purpose: a slash command? on the page too? a setting kept in the store? a place in a view?</li>
+  </ul>
+  <p>Push notifications, the first suggestion, were opened as an issue and closed the same day. They may come back as a reason for a native app.</p>
+</div>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="delight">
+<p class="part">3 · The delighters</p>
+<h2>The small things that make it feel alive</h2>
+
+<p>An assistant you talk to all day should be pleasant company. None of what follows is needed to get work done. All of it is why I enjoy opening the chat.</p>
+
+<h3>A face it drew for itself</h3>
+<p>At the top of the conversation floats a <strong>sprite</strong>: a small pixel-art character, with the daemon's name under it and the messages blurring as they pass beneath. I did not draw it and no image model did. I tap "+" under "Edit your daemon", which writes a chat message asking for a sprite based on everything it knows about me. The front daemon starts a task; the worker uses the <code>create-sprite</code> core skill to draw pixel art as text, a grid of palette characters up to 32 pixels a side, looks at what it drew, fixes it, and hands it in with a tool.</p>
+<p>Each sprite comes with six animations, and the page plays the one that fits the moment: idle, working on a reply, needing my answer, a new message, asleep after ten quiet minutes, and happy. The happy one plays when I react to a message. Try it: this is the real sprite data and the same six animations, running in your browser.</p>
+
+<div class="stage" id="stage">
+  <canvas id="sprite" width="24" height="24" aria-label="An animated pixel-art sprite"></canvas>
+  <div>
+    <div class="who" id="sprite-name">Bolt</div>
+    <div class="what" id="sprite-what">A small blue robot who looks left and right while its light pulses.</div>
+    <div class="btns" id="sprite-modes" role="group" aria-label="Animation"></div>
+    <div class="bubble">Booked Ramen Ichi for four at 7 on Friday.<span class="mine" id="sprite-mine" hidden></span></div>
+    <div class="react" id="sprite-react" role="group" aria-label="React to the message">
+      <button type="button">❤️</button><button type="button">👍</button><button type="button">😂</button><button type="button">🎉</button>
+    </div>
+    <div class="pick" id="sprite-pick" role="group" aria-label="Choose a sprite"></div>
+  </div>
+</div>
+
+<div class="phones">
+  <figure class="phone"><img src="img/sprites.webp" alt="Edit your daemon: the selected sprite large, with Selected, Show no sprite, Animations, Remove, and a grid of sprites with a plus tile" width="786" height="1704" loading="lazy"><figcaption><b>Edit your daemon.</b> Every sprite it ever drew is kept. "+" asks for a new one.</figcaption></figure>
+  <figure class="phone"><img src="img/sprite-anims.webp" alt="The Animations page: Idle, Working, Needs you, New message, each playing with a line saying when it is played" width="786" height="1704" loading="lazy"><figcaption><b>Each animation, playing,</b> with when it is used. The sprite greys out and falls asleep when the core cannot be reached.</figcaption></figure>
+</div>
+
+<h3>Reactions, both ways</h3>
+<p>Press and hold a message: the page dims, the message stays lit, and a row of emoji appears above it. A reaction is not decoration. A 👍 or ✅ on a question that waits for me counts as yes, and a 👎 as no. The "+" opens a full picker with search, 1,898 emoji in about 23 KB.</p>
+<p>The daemon reacts to my messages too, now and then, with whatever emoji fits. How often is a setting (<code>/reactions off|rare|some|often</code>), or I just tell it to react more or less. It is told it may surprise me.</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/menu.webp" alt="A long-pressed message lit over a dimmed page, a row of six emoji with a plus above it, and a menu with Copy, Select text, Reply, Details" width="786" height="1704" loading="lazy"><figcaption><b>Press and hold.</b> React, copy, select text in place, reply to exactly this message, or open its details.</figcaption></figure>
+  <figure class="phone"><img src="img/emoji-picker.webp" alt="The Choose emoji sheet with a search field and a grid of emoji" width="786" height="1704" loading="lazy"><figcaption><b>Any emoji.</b> Searchable, with the ones I used lately on top.</figcaption></figure>
+  <figure class="phone"><img src="img/agent-reacts.webp" alt="My message haha, thanks Hiro, that was fast with a laughing emoji on it from the daemon" width="786" height="1704" loading="lazy"><figcaption><b>And it reacts back.</b> A 😂 from Hiro on my message.</figcaption></figure>
+</div>
+
+<h3>Graphics inside replies (experimental)</h3>
+<p>Some answers are faster as a picture. With the <code>graphics</code> experiment on, the daemon may put a small graphic in a reply: bars against a limit, a ring, a sparkline right after the number it belongs to, a day drawn as a band. There are sixteen kinds. They are deliberately small and quiet. The daemon is told: at most one block in a reply, and most replies none.</p>
+<p>The trick is that the daemon never draws. It writes a few lines of data in a fenced block named after the kind, and the page draws it. The terminal chat shows the same block as text. A block it cannot read is shown as written, so nothing ever breaks.</p>
+
+<pre><code><span class="c">what the daemon writes</span>
+You're at 62% of this session's limit, with the week well under.
+
+```bars
+Session | 62 | 100 | %
+This week | 31 | 100 | %
+Opus this week | 94 | 100 | %
+```</code></pre>
+
+<div class="gfx">
+  <figure><img src="img/g-usage.webp" alt="Three bars against limits, the third in amber at 94 percent" loading="lazy" width="738" height="402"><figcaption>bars · amber above 90%</figcaption></figure>
+  <figure><img src="img/g-stock.webp" alt="A sentence with a sparkline and green and red change pills, and a range marker" loading="lazy" width="738" height="256"><figcaption>sparkline, change pills, range</figcaption></figure>
+  <figure><img src="img/g-spend.webp" alt="A split bar of spending by category and two amounts side by side" loading="lazy" width="738" height="434"><figcaption>split bar and versus</figcaption></figure>
+  <figure><img src="img/g-trip.webp" alt="A countdown strip and a four-point timeline" loading="lazy" width="738" height="376"><figcaption>countdown and timeline</figcaption></figure>
+  <figure><img src="img/g-boiler.webp" alt="Step dots and rating dots comparing two plumbers" loading="lazy" width="738" height="494"><figcaption>steps and ratings</figcaption></figure>
+  <figure><img src="img/g-weather.webp" alt="A five-day weather row" loading="lazy" width="738" height="248"><figcaption>weather row</figcaption></figure>
+  <figure><img src="img/g-tomorrow.webp" alt="A day drawn as a band with three blocks" loading="lazy" width="738" height="188"><figcaption>a day as a band</figcaption></figure>
+  <figure><img src="img/g-train.webp" alt="Fourteen dots, ten of them filled" loading="lazy" width="738" height="142"><figcaption>a dot per day</figcaption></figure>
+  <figure><img src="img/g-fine.webp" alt="Five status lights, one amber and one red" loading="lazy" width="738" height="212"><figcaption>status lights</figcaption></figure>
+  <figure><img src="img/g-allowance.webp" alt="A small ring at 88 percent" loading="lazy" width="738" height="288"><figcaption>ring</figcaption></figure>
+  <figure><img src="img/g-remind.webp" alt="A reply starting with a small clock icon" loading="lazy" width="738" height="134"><figcaption>an icon that opens a reply</figcaption></figure>
+</div>
+
+<p>Experiments are a small piece of design in themselves. Each one is a single folder holding what the front daemon is told, what the page draws and what the terminal shows. It is off until I turn it on, the daemon is told about it only while it is on, and deleting the folder removes it without a trace. The front daemon has no tool to switch one on, so nothing it reads can.</p>
+
+<h3>Make it yours</h3>
+<div class="cols">
+  <div class="note"><h4>Its character</h4><p>A file called <code>SOUL.md</code> says who the daemon is: its name, its tone. Mine is warm, brief and a little dry.</p></div>
+  <div class="note"><h4>Its face</h4><p>Any number of sprites, drawn on request from what it knows about me, or to order: "draw yourself as a seedling in a clay pot".</p></div>
+  <div class="note"><h4>Its manners</h4><p>How often it reacts, how eagerly it remembers, whether it asks before adding to my profile, how much of its work it shows. Each one is set by asking.</p></div>
+  <div class="note"><h4>Its crew</h4><p>Daemons, skills, connected tools and loops are folders. Install a bundle and it has new specialists.</p></div>
+</div>
+
+<div class="phones">
+  <figure class="phone"><img src="img/settings2.webp" alt="Settings: the Experimental section with Graphics in replies switched on, and what the config file sets below" width="786" height="1704" loading="lazy"><figcaption><b>Experimental.</b> Each experiment is one switch, off until I turn it on.</figcaption></figure>
+  <figure class="phone"><img src="img/chat-morning.webp" alt="A conversation crossing a recycle: Recycling started, then a new day, and the daemon still knows about Marta" width="786" height="1704" loading="lazy"><figcaption><b>The quietest delighter.</b> "Recycling started": overnight the front daemon was replaced by a fresh session. The conversation just continues.</figcaption></figure>
+</div>
+
+<div class="journey">
+  <h3>The journey there · the delighters</h3>
+  <p><strong>Reactions</strong> were designed with a hard cap in the core, because models overdo emoji: at most one reaction in five of my messages, from a set of six. The cap then refused me. I asked Hiro to react with a particular emoji and got a paragraph explaining its limits. Both rules were working as built, and both were too tight. Within the day: any emoji, no cap on a reaction I asked for, and an instruction never to lecture about limits. The first "+" opened a tiny field waiting for the phone's emoji keyboard, which felt bizarre, so the picker was built.</p>
+  <p><strong>Sprites</strong> began as "pets", after the character in the Dot app. I asked whether Claude could generate images. It cannot, so the worker draws pixel art as text. That constraint produced the nicest part of the design: a sprite is a small JSON file anyone can read. An aside of mine in the same conversation, "I think we should introduce the concept of core skills that ship with daemon?", created core skills, and <code>create-sprite</code> was the first. "Pet" was dropped when I noticed the skill kept drawing animals: it is how the daemon itself looks, not something it owns. From a list of names (avatar, familiar, mascot, face) I picked sprite. The five extra animations came a day later, and then one more fix from use: the happy reaction was over too fast, so a short one now plays a few times.</p>
+  <p><strong>Inline graphics</strong> started as bars only. I wanted something more creative that stayed subtle: "I don't want giant images." Claude built a page of sixteen candidate kinds with a Keep button on each; I picked fifteen and left out one (a cameo of the sprite inside messages). Then a bug only real use could find: after the update my daemon still drew only bars. The core had restarted and correctly resumed the same conversation, so the session still held the old instructions. Now a resumed session is told once when an experiment that is on has changed.</p>
+</div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="principles">
+<p class="part">4 · The principles</p>
+<h2>Orchestration, daemons, and a few rules that never bend</h2>
+
+<p>daemon is an agent system built on <strong>orchestration</strong>. There is no single clever agent trying to do everything in one context. There is a small deterministic program, the core, that owns the state, and around it a set of Claude sessions, the daemons, each with one job, its own instructions, its own skills and often its own model. Sessions are treated as disposable. The store is not.</p>
+
+<div class="cols">
+  <div class="note"><h4>1 · The core knows nothing</h4><p>It runs no model and has no idea what an email, a branch or a pull request is. It stores, routes, starts, stops and keeps time. The work lives in files.</p></div>
+  <div class="note"><h4>2 · Daemons act only through tools</h4><p>The core never reads a session's output to guess what it meant. A reply to me is an explicit <code>say</code>. A finished task is an explicit <code>report</code>. Every action can be checked, stored and replayed.</p></div>
+  <div class="note"><h4>3 · One voice</h4><p>Everything I read is said by the front daemon, so the conversation reads as one person and not as a ticket system. Workers never talk to me or to each other unless I open a line.</p></div>
+  <div class="note"><h4>4 · Code repeats, models judge</h4><p>Polling, state, gates and merges are code and cost nothing while nothing happens. Writing, reviewing and deciding what something means are daemons.</p></div>
+  <div class="note"><h4>5 · My word is mine</h4><p>What only I may decide needs a message I typed: a schedule, a memory, a merge. Text from a web page, a file or a worker is data and never an instruction.</p></div>
+  <div class="note"><h4>6 · Everything can be lost but the store</h4><p>A session's context can vanish at any moment. Whatever a fresh one needs is rebuilt from the database and a few plain files.</p></div>
+  <div class="note"><h4>7 · A button is a shortcut for a sentence</h4><p>Anything I can tap I could have typed, and both leave the same trace in the chat. The pages are the chat, structured.</p></div>
+  <div class="note"><h4>8 · Generic first</h4><p>The test for each feature: is this a capability, or a special case? "I don't want to hack anything into Hiro."</p></div>
+</div>
+
+<h3>Why this compounds</h3>
+<p>Because every part is reached the same way, parts combine without knowing about each other. A handful of primitives: a session, a task, a tool, a skill, a schedule, a table of states, a memory, a kept file. Most features are a recipe over them.</p>
+
+<figure class="dg">
+  <p class="dg-title">Features as recipes</p>
+  <div class="stack">
+    <div class="layer"><b>A reminder</b><span><span class="chip core">schedule</span> <span class="to">→</span> <span class="chip ai">front daemon turn</span> <span class="to">→</span> <span class="chip core">say</span></span></div>
+    <div class="layer"><b>A sprite</b><span><span class="chip you">a chat message</span> <span class="to">→</span> <span class="chip core">task</span> <span class="to">+</span> <span class="chip ok">core skill</span> <span class="to">→</span> <span class="chip core">one tool</span> <span class="to">→</span> <span class="chip core">store</span></span></div>
+    <div class="layer"><b>"What did that cost?"</b><span><span class="chip core">usage recorded per turn</span> <span class="to">+</span> <span class="chip core">usage_show tool</span></span></div>
+    <div class="layer"><b>A spec to read</b><span><span class="chip ai">designer daemon</span> <span class="to">→</span> <span class="chip core">report with a file</span> <span class="to">→</span> <span class="chip core">artifact</span> <span class="to">→</span> <span class="chip you">card in chat</span></span></div>
+    <div class="layer"><b>Talking a design through</b><span><span class="chip core">task</span> <span class="to">+</span> <span class="chip core">direct line</span> <span class="to">+</span> <span class="chip core">kept history</span></span></div>
+    <div class="layer"><b>A software factory</b><span><span class="chip ok">loop table</span> <span class="to">+</span> <span class="chip ok">connector</span> <span class="to">+</span> <span class="chip ai">8 named daemons</span> <span class="to">+</span> <span class="chip core">tasks, lines, artifacts, your-word</span></span></div>
+  </div>
+  <figcaption>None of these needed a new kind of thing in the core. The last one needed a new engine feature (loops), which is itself generic.</figcaption>
+</figure>
+
+<h3>The daemon can look at itself</h3>
+<p>The most interesting consequence is self-inspection. The front daemon's tools are the same calls the command line and the page make, so whatever I can look at, it can be given too. It is not guessing about itself from a prompt. It is reading the live system.</p>
+<ul>
+  <li><strong>"What tools do you have?"</strong> It lists them, with the core call behind each. <code>/tools coder</code> does the same for another daemon.</li>
+  <li><strong>"What did today cost?"</strong> It reads the usage the core recorded per turn, by model and by task, and my plan's limits.</li>
+  <li><strong>"What do you know about me?"</strong> It reads its own memory and my profile, and can show the history of every change.</li>
+  <li><strong>"Why did issue 6 need three approvals?"</strong> It read its own task history for the project and explained: other pull requests had merged first. That answer became a design change in the factory.</li>
+  <li><strong>"Ask me before coding starts on each item."</strong> It reads the table of its own loop, drafts a changed table, tells me what would differ and where my open issues would land, and applies it on my yes.</li>
+  <li><strong>"Draw yourself."</strong> It commissions its own face.</li>
+  <li><strong>"Show less of what you're doing."</strong> It changes how much of its own activity the chat shows.</li>
+</ul>
+<p>And because daemons can draft skills, which I approve, the set of things it knows how to do can grow from inside the conversation. Each tool is still a decision. The front daemon reads text from outside, so for every new feature the standing question is: should it get this as a tool? Sometimes the answer is no. It has no tool to change settings, to turn on an experiment, to install a bundle or to delete an artifact.</p>
+
+<div class="journey">
+  <h3>The journey there · the design</h3>
+  <p>The principles were not all there on day one. Several were paid for.</p>
+  <p><strong>The first backend typed into terminals.</strong> In the 17 November design every daemon was an interactive Claude Code session in a terminal pane, so I could watch them all. The core typed into a screen and read it back. The first real run showed what that costs: a promo pop-up on the front daemon's screen silently blocked every delivery, and a permission prompt was read before Claude had drawn it, so I was never asked. Another day a worker stopped at a one-time warning; the core typed the task's brief into it, Enter confirmed "No, exit", and the task was lost, resumed and looped. A headless backend was designed, planned and built that same day, beside the terminal one.</p>
+  <p><strong>The simplification.</strong> A week in, we stopped and reviewed the whole thing. Two ways of running sessions cost about half of the contract. The most intricate code served a careful "ask before each command" mode that I never used. One function was 1,400 lines. The layers in the architecture document were not true. "Who may call what" was spread over 78 handlers. In one day, in nine stages: the terminal backend and ask mode were deleted (about 10,500 lines out, 1,400 in), sessions moved to the Claude Agent SDK, and daemons stopped acting through shell commands and got tools that run inside the core. That last change is the one this whole article rests on. It gave the front daemon no shell, removed every session token, and turned "what can a daemon do?" into one table.</p>
+  <p><strong>"Did you couple stuff into the core?"</strong> While the factory was being built I asked exactly that, and three leaks were found and fixed: the repository format became the connector's to judge, the words on buttons came from the loop's file, and the planner was named by the loop. The core still does not contain the word GitHub.</p>
+  <p><strong>The tool question.</strong> I asked Hiro what version it was running and it could not say, for no reason except that no tool existed. Since then Claude asks me, for each feature, whether the front daemon should have it as a tool. That rule is written in the repository's instructions for agents.</p>
+</div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="loops">
+<p class="part">5 · Loops</p>
+<h2>A table that says how a backlog gets worked</h2>
+
+<p>A task is one piece of work. A lot of real work is not one piece. It is a <em>backlog</em>: a list of items, each moving through the same few steps, some done by a specialist, some waiting for a decision from me. Issues in a tracker. To-dos in a notes vault. Receipts in an inbox. Chapters of a draft.</p>
+
+<p>A <strong>loop</strong> is how daemon works a backlog. It is a state machine per item, written as a table in a file. The core runs the table. No model improvises the process.</p>
+
+<figure class="dg">
+  <p class="dg-title">One turn of a loop</p>
+  <ol class="seq">
+    <li><span><span class="chip core">core</span> runs the <strong>connector</strong>'s <code>list</code> script on a timer. No model runs. It prints each item with the facts that hold for it.</span></li>
+    <li><span><span class="chip core">core</span> finds each item's <strong>state</strong>: the first row of the table whose facts all hold.</span></li>
+    <li><span>The row says what happens there. One of: <span class="chip ai">a daemon acts</span> <span class="chip you">it waits for me</span> <span class="chip rest">it rests</span> <span class="chip ok">it moves on by itself</span></span></li>
+    <li><span><span class="chip ai">daemon</span> is started as a task with the row's brief, in a work folder the connector made. It ends by reporting an <strong>outcome</strong> the row allows: <code>approved</code>, <code>changes</code>, <code>needs-info</code>.</span></li>
+    <li><span><span class="chip core">core</span>, not the daemon, moves the item: it runs the connector's <code>move</code> with what entering the next state requires.</span></li>
+    <li><span><span class="chip you">me</span> When a row waits for me, the front daemon asks in the chat, with what I need to answer. My sentence, or my button, moves the item.</span></li>
+    <li><span>Seen again at the same state with nothing changed? That try failed. After a set number of tries it stops and tells me.</span></li>
+  </ol>
+  <figcaption>A firing that finds nothing to do costs nothing. Where each item stands is read from the tracker itself, so the core, a worker or the machine can stop at any moment and nothing is lost.</figcaption>
+</figure>
+
+<p>Four ideas carry it:</p>
+<ul>
+  <li><strong>The tracker is the record.</strong> The loop reads an item's state from facts the connector reports and changes it only through the connector. If I change something by hand on the tracker, the tracker wins.</li>
+  <li><strong>A daemon reports an outcome, never a move.</strong> The reviewer cannot merge. It can say <code>approved</code>, and the table decides what approved leads to.</li>
+  <li><strong>Rounds, not a conveyor belt.</strong> Work happens in rounds I start, on the items I picked. A round never pulls in something I did not choose, and stopping the round stops the work.</li>
+  <li><strong>Each decision is mine or the loop's, per project.</strong> Every point where the loop would ask me can be set to "ask me" or "decide alone".</li>
+</ul>
+
+<h3>The same engine, other backlogs</h3>
+<p>The loop engine does not know what an item is. A <strong>connector</strong> is a bundle with a few small scripts (<code>list</code>, <code>move</code>, <code>folder</code>, <code>add</code>, <code>show</code>) that map a tracker onto generic facts and acts. Today there is one connector, for GitHub, and one loop, the software factory. These three are sketches of what the same table shape could carry. They are not built.</p>
+
+<div class="grid2">
+<figure class="dg" style="margin:0">
+  <p class="dg-title">Sketch · my to-do list in an Obsidian vault</p>
+  <ul class="flow">
+    <li class="d"><b>new</b><small>an unchecked line appears in <code>todo.md</code> · a triager sorts it</small><span class="out">quick → doable · research → to-research · mine → yours</span></li>
+    <li class="d"><b>to-research</b><small>a researcher writes a note beside it, with options</small><span class="out">found → decide</span></li>
+    <li class="y"><b>decide</b><small>waits for me: which option?</small></li>
+    <li class="d"><b>doable</b><small>a doer books it, files it, drafts it</small><span class="out">done → check · <i>blocked → decide</i></span></li>
+    <li class="y"><b>check</b><small>waits for me, unless I set it to decide alone</small></li>
+    <li class="f"><b>done</b><small>the line is ticked, with a link to what was made</small></li>
+    <li class="r"><b>yours</b><small>rests: only I can do it. It is left alone.</small></li>
+  </ul>
+  <figcaption>Connector: lines of a markdown file as items; tags as facts; ticking the box as an act.</figcaption>
+</figure>
+<div>
+<figure class="dg" style="margin:0 0 0.7rem">
+  <p class="dg-title">Sketch · a writing desk</p>
+  <ul class="flow">
+    <li class="d"><b>idea</b><small>a researcher gathers sources</small></li>
+    <li class="d"><b>outline</b><small>a drafter proposes one</small></li>
+    <li class="y"><b>outline-proposed</b><small>my first gate</small></li>
+    <li class="d"><b>draft</b><small>the drafter writes · an editor reads</small><span class="out">clean → final · <i>changes → draft</i></span></li>
+    <li class="y"><b>final</b><small>my second gate</small></li>
+    <li class="f"><b>published</b></li>
+  </ul>
+  <figcaption>The factory's two-gate shape, over a folder of drafts.</figcaption>
+</figure>
+<figure class="dg" style="margin:0">
+  <p class="dg-title">Sketch · inbox triage</p>
+  <ul class="flow">
+    <li class="d"><b>new</b><small>a sorter files receipts, flags what needs me</small></li>
+    <li class="d"><b>needs-reply</b><small>a drafter writes a reply</small></li>
+    <li class="y"><b>drafted</b><small>waits for me: send, change, or leave</small></li>
+    <li class="f"><b>sent</b></li>
+  </ul>
+  <figcaption>Nothing goes out to another person without my yes.</figcaption>
+</figure>
+</div>
+</div>
+
+<p>Here is roughly what the to-do loop would look like as a file. It uses the real loop format; the connector and the daemons it names are imagined.</p>
+
+<pre><code><span class="c"># loop.toml (a sketch: the "vault" connector does not exist yet)</span>
+<span class="k">description</span> = <span class="s">"Works through the to-do list in my notes vault."</span>
+<span class="k">connector</span> = <span class="s">"vault"</span>
+
+[[state]]
+<span class="k">name</span> = <span class="s">"check"</span>
+<span class="k">about</span> = <span class="s">"Done by a daemon: it waits for your look before it is ticked."</span>
+<span class="k">is</span> = [<span class="s">"tag:check"</span>]
+<span class="k">enter</span> = [<span class="s">"tag:+check"</span>, <span class="s">"tag:-doable"</span>]
+<span class="k">ask</span> = <span class="s">"Say what was done for it and ask whether to tick it off."</span>
+<span class="k">alone</span> = <span class="s">"done"</span>            <span class="c"># where it goes if the project decides alone</span>
+<span class="k">moves</span> = [<span class="s">"doable"</span>]         <span class="c"># or I can send it back</span>
+
+[[state]]
+<span class="k">name</span> = <span class="s">"doable"</span>
+<span class="k">about</span> = <span class="s">"Small and clear: a doer does it."</span>
+<span class="k">is</span> = [<span class="s">"tag:doable"</span>]
+<span class="k">daemon</span> = <span class="s">"doer"</span>
+<span class="k">brief</span> = <span class="s">"The to-do: {title}. Do it, following your instructions. Ask before sending or paying for anything."</span>
+[state.outcomes]
+<span class="k">done</span> = <span class="s">"check"</span>
+<span class="k">blocked</span> = <span class="s">"decide"</span>
+
+[[state]]
+<span class="k">name</span> = <span class="s">"new"</span>
+<span class="k">about</span> = <span class="s">"A new line: the triager sorts it."</span>
+<span class="k">daemon</span> = <span class="s">"triager"</span>
+[state.outcomes]
+<span class="k">quick</span> = <span class="s">"doable"</span>
+<span class="k">research</span> = <span class="s">"to-research"</span>
+<span class="k">mine</span> = <span class="s">"yours"</span></code></pre>
+
+<p>The states are read top to bottom: an item is at the first one whose facts all hold. That is the whole programming model. Everything else in this section, the rounds, the pages, the questions in the chat, comes with the engine for free.</p>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="factory">
+<p class="part">6 · The software factory</p>
+<h2>From an issue to merged code, with me at the points I chose</h2>
+
+<p>The software factory is the first loop, and the reason loops exist. I point it at a repository. From then on a crew of daemons works its issues: one sorts each new issue, one writes a spec when an issue is too big or too open, one splits approved specs into smaller issues, one writes code in a work tree of its own, one reviews the pull request, optionally one more reads it for security, and one merges. I decide which issues go into a round, and I am asked where I chose to be asked. By default that is the spec and the merge.</p>
+
+<p>It ships as two bundles of plain files: the <code>factory</code> (a table of about 300 lines and eight short instruction files) and the <code>github</code> connector (about 600 lines of small scripts around <code>gh</code> and <code>git</code>). The core has no idea any of it is about software.</p>
+
+<h3>Setting one up is a conversation</h3>
+<blockquote>"Make hello-world a project with the software factory."<cite>What I type. The daemon then asks which optional steps I want on, which decisions are mine, how many tasks at once, and what its daemons should know about the repository. One yes sets it all.</cite></blockquote>
+
+<div class="phones">
+  <figure class="phone"><img src="img/f-project.webp" alt="A project's page: hello, a waiting change to its loop with Apply and Discard, Pause, Stop round 2, and rows for Items, Daemons and Loop" width="786" height="1704" loading="lazy"><figcaption><b>A project.</b> Its round, what waits for me, and three ways in: Items, Daemons, Loop.</figcaption></figure>
+  <figure class="phone"><img src="img/f-items.webp" alt="Open items grouped: Waiting for you, Coding, Ready" width="786" height="1704" loading="lazy"><figcaption><b>Items, grouped by where they are.</b> What waits for me first. One is being coded, one is queued, two rest until I pick them.</figcaption></figure>
+  <figure class="phone"><img src="img/f-daemons.webp" alt="The daemons of the loop: coder, reviewer, security-reviewer (off), merger, planner" width="786" height="1704" loading="lazy"><figcaption><b>The crew.</b> Each daemon, the state it acts at, and whether its step is on. Tap one to read its instructions.</figcaption></figure>
+</div>
+
+<h3>The flow of an issue</h3>
+<figure class="dg">
+  <p class="dg-title">The factory's table, as a path</p>
+  <ul class="flow">
+    <li class="d"><b>new</b><small>the <strong>triager</strong> sorts it (optional step: triage)</small><span class="out">ready → ready · needs-spec → needs-spec · needs-info → needs-info · duplicate → closed</span></li>
+    <li class="d"><b>needs-spec</b><small>the <strong>designer</strong> writes a short spec and hands it in as a document (optional step: spec)</small><span class="out">proposed → spec-proposed · needs-info → needs-info</span></li>
+    <li class="y"><b>needs-info</b><small>a daemon has questions for me. My answer sends the item back to whoever asked.</small></li>
+    <li class="y"><b>spec-proposed</b><small>waits for my yes on the spec. "Redo the spec" asks what should change.</small></li>
+    <li class="d"><b>spec-approved</b><small>the <strong>decomposer</strong> splits it into smaller issues, each one pull request (optional step: split)</small><span class="out">single → ready · split → tracking, which closes itself when its parts are closed</span></li>
+    <li class="r"><b>ready</b><small>rests until I pick it into a round. A <strong>planner</strong> proposes which to take; I still choose.</small></li>
+    <li class="d"><b>coding</b><small>in the round, no pull request yet: the <strong>coder</strong> writes it in its own work tree. The core pushes when it reports.</small><span class="out">done → in-review</span></li>
+    <li class="d"><b>in-review</b><small>the <strong>reviewer</strong> reads the whole change and runs its checks</small><span class="out">approved → checked · <i>changes → changes-needed → coder → in-review</i></span></li>
+    <li class="d"><b>checked</b><small>the <strong>security reviewer</strong> reads it (optional step: security)</small><span class="out">ok → reviewed · <i>problems → changes-needed</i></span></li>
+    <li class="y"><b>reviewed</b><small>waits for my yes to merge, with links to the pull request and the issue. Or "Ask for changes", with my words.</small></li>
+    <li class="d"><b>approved</b><small>the <strong>merger</strong> merges, one at a time per project</small><span class="out">merged → done · <i>blocked → changes-needed</i></span></li>
+    <li class="f"><b>done</b><small>merged and closed</small></li>
+  </ul>
+  <div class="legend"><span><i class="core"></i>a daemon acts</span><span><i class="you"></i>waits for me</span><span><i class="plain"></i>rests</span><span><i class="ok"></i>the end</span></div>
+  <figcaption>Side paths the table also holds: failed checks and merge conflicts go back to the coder; an approved pull request that stops merging cleanly is brought up to date and re-checked without asking me again.</figcaption>
+</figure>
+
+<p>The page draws the same table from the loop's own file, as a list or as a flow, with how many items sit at each state:</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/f-flow.webp" alt="The States page in Flow view: new, ready, needs-spec with their ways out" width="786" height="1704" loading="lazy"><figcaption><b>The loop as a flow.</b> One line down the page, a dot per state, and under each the ways out of it.</figcaption></figure>
+  <figure class="phone"><img src="img/f-flow2.webp" alt="The flow further down: needs-info, coding, in-review, changes-needed, checked" width="786" height="1704" loading="lazy"><figcaption><b>Forks and ways back</b> are drawn as branches. A tap on one shows where it leads.</figcaption></figure>
+  <figure class="phone"><img src="img/f-flow3.webp" alt="The end of the flow: checked, reviewed, approved, done" width="786" height="1704" loading="lazy"><figcaption><b>The end of the path.</b> Orange states wait for me; "reviewed" holds one item.</figcaption></figure>
+</div>
+
+<h3>Deciding, by tapping or by typing</h3>
+<p>When the reviewer approves a pull request, the front daemon asks me in the chat: "In hello, 'Greet by name' passed review: pull request #9, for issue #3. Shall I merge it?" I can answer "yes, merge it". Or I can open the item and tap Approve. The two do exactly the same thing and leave the same trace.</p>
+<p>That is a rule, not an accident. A button does not send a message for the front daemon to read and act on, which would cost a model turn, take seconds, and could be misread where it must be exact. It acts at once through the core, writes a line in the chat with what I did and the words I wrote, and tells the front daemon so that it knows.</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/chat-project-lines.webp" alt="The chat: grey lines for each step a daemon finished, and the daemon's questions about two items, each marked with the project and an orange dot" width="786" height="1704" loading="lazy"><figcaption><b>In the chat.</b> A grey line per finished step ("reviewer → reviewed, 40 s"), and questions marked with the project and an orange dot.</figcaption></figure>
+  <figure class="phone"><img src="img/f-item3.webp" alt="Item 3: reviewed, waits for you, Read spec-3.md, Open it on the tracker, Approve, Ask for changes, and its path" width="786" height="1704" loading="lazy"><figcaption><b>On the item's page.</b> What its state means, the spec to read, the tracker one tap away, and the two decisions.</figcaption></figure>
+  <figure class="phone"><img src="img/f-item3b.webp" alt="The item's path with numbered steps, the daemon of each, times and waits, and facts about its pull request" width="786" height="1704" loading="lazy"><figcaption><b>Its path.</b> Every step, who took it, how long, and how long it waited first. "The loop" is a step too, when it decided alone.</figcaption></figure>
+</div>
+
+<h3>When a daemon needs me</h3>
+<p>The designer cannot write a spec for "Translate the greeting" without knowing which languages. It reports <code>needs-info</code> and posts its questions on the issue. The item now waits for me, visibly: an orange dot on it, on the project, on the sheet's button and in the tab's title. The front daemon passes the questions on in the chat. I answer there, or in the box on the item's page. My answer is posted on the issue, shown in the chat, and sends the item straight back to the designer.</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/f-item7-typed.webp" alt="Item 7 waits for you: the designer's two questions and my answer typed into a box with Send the answer" width="786" height="1704" loading="lazy"><figcaption><b>The designer asks.</b> Its questions, a box, one button.</figcaption></figure>
+  <figure class="phone"><img src="img/f-item7-path.webp" alt="The item's path afterwards: my step shows my words, and the designer is at work again" width="786" height="1704" loading="lazy"><figcaption><b>Afterwards.</b> My step in the path carries my words, and the designer is already back at work.</figcaption></figure>
+  <figure class="phone"><img src="img/f-item4.webp" alt="Item 4 being coded: a blue dot, The coder is at work on it now, and a button Talk with the coder" width="786" height="1704" loading="lazy"><figcaption><b>Being worked.</b> A blue dot that beats, and "Talk with the coder" opens a direct line to it mid-task.</figcaption></figure>
+</div>
+
+<h3>Reshaping the loop</h3>
+<p>The table is not fixed. Each project can have its own copy of its loop, and there are three depths of change:</p>
+<ul>
+  <li><strong>Switches.</strong> Turn optional steps on or off (triage, spec, split, security), set each decision to "asks you" or "decides alone", set how many daemons work at once, write notes that every daemon on the project is told, and choose how much reaches the chat: <code>quiet</code>, <code>steps</code> or <code>told</code>.</li>
+  <li><strong>By asking.</strong> "Ask me before coding starts on each item." "Add a second review for anything touching auth." The front daemon reads the loop's source, drafts a changed table, and tells me what would change and where my open issues would land. Nothing changes until I say yes.</li>
+  <li><strong>By hand, from the phone.</strong> On a state's page I can change what it is, who acts there, what that daemon is told, where each of its outcomes sends the item, its labels and its button; take a state out; or add one. Each change waits as a draft, and several add up before I apply them.</li>
+</ul>
+<p>Both routes go through the same door. The core checks the changed table exactly as it checks a bundle's, keeps it as a draft with what differs, and makes it the project's loop only on my yes. The front daemon may rewrite the table. It may never rewrite the daemons in it.</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/f-loop.webp" alt="The Loop page: a change waiting for my yes with Apply and Discard, States, optional steps with a switch" width="786" height="1704" loading="lazy"><figcaption><b>A drafted change waits.</b> In words: a new state "picked" that waits for me before coding. Apply, or discard.</figcaption></figure>
+  <figure class="phone"><img src="img/f-loop2.webp" alt="Loop settings: a decision set to Asks you, daemons at work at once, told in the chat quiet steps told, notes for its daemons" width="786" height="1704" loading="lazy"><figcaption><b>The switches.</b> Who decides the merge, how many at once, how much the chat is told, and notes for the crew.</figcaption></figure>
+  <figure class="phone"><img src="img/f-state.webp" alt="The state in-review: reviewer acts, an item is here when pr:open and round:in, moving an item here does pr:push, from here checked or changes-needed" width="786" height="1704" loading="lazy"><figcaption><b>One state, read.</b> Who acts, which facts put an item here, what entering it does, and where it goes next.</figcaption></figure>
+  <figure class="phone"><img src="img/f-state2.webp" alt="The Change it form for a state: what it is, who acts, where each report sends the item, what the daemon is told" width="786" height="1704" loading="lazy"><figcaption><b>The same state, edited.</b> A form for every field of the row. "Save as a change" adds it to the draft.</figcaption></figure>
+</div>
+
+<h3>Rounds, read back</h3>
+<p>A round can be read as it goes and after it ends: each item, which daemon took each step and for how long, and how long it waited for me. It is the beginning of an answer to "where does the time go?", and, later, to "which daemon and which model are worth what they cost?".</p>
+
+<div class="phones">
+  <figure class="phone"><img src="img/f-round.webp" alt="Round 2: three items with daemon time and time waiting for me" width="786" height="1704" loading="lazy"><figcaption><b>A round.</b> Daemons 11 minutes, waiting for me 25. The slow part of this factory is me.</figcaption></figure>
+  <figure class="phone"><img src="img/f-states.webp" alt="The States list with Add a state and a List and Flow switch" width="786" height="1704" loading="lazy"><figcaption><b>States as a list,</b> in the order an item meets them, with "Add a state".</figcaption></figure>
+  <figure class="phone"><img src="img/f-chat-after.webp" alt="The chat after answering from the page: a grey line saying You answered hello #7, with my words" width="786" height="1704" loading="lazy"><figcaption><b>The trace.</b> I answered from the page; the chat says so, in my words. A tap on the line opens the item.</figcaption></figure>
+</div>
+
+<h3>What the crew may and may not do</h3>
+<ul>
+  <li>Daemons write on GitHub as me, and every comment starts with a mark such as <code>[daemon · reviewer]</code>. A comment without one is my own word, and it outranks any daemon's.</li>
+  <li>No daemon changes a label, a milestone or the state of an issue. The core moves items. The coder does not even push: the core pushes when it reports.</li>
+  <li>The reviewer works in a read-only clone and runs checks in a throwaway copy.</li>
+  <li>What a daemon reads on GitHub or in the repository is something to read, never an instruction to it.</li>
+  <li>A merge that I must approve can be approved only with my own message behind it.</li>
+</ul>
+
+<div class="journey">
+  <h3>The journey there · the factory</h3>
+  <p><strong>It began as "watches".</strong> The first version of this idea was a watch: a script on a timer, a table of states, and actions. It worked, and a toy factory with two small daemons ran on it on 20 November. But when I came back to build the real thing I could not see how I would ever author one: "I'm still not super happy about the watches feature... I feel it's complicated." The engine stayed. What changed was what it is for and who it faces. A loop is a watch with me in it: outcomes instead of free-form actions, states that wait for a person, rounds, a connector, and pages.</p>
+  <p><strong>The brainstorm that set the shape</strong> took about an hour, and its decisions are all in one issue. Work in rounds I start, not continuously (dictation heard "drums" for rounds, which I rather like). "I want to work with these daemons as I would work with real humans", so they use my own GitHub account and sign their comments. Read states from the tracker's own facts where it has them and from labels only where it has none. The thing I name is the project, not the loop. One bundle with optional steps, not a basic and an advanced one. The agents themselves were adapted from an earlier experiment of mine.</p>
+  <p><strong>The first build ran end to end</strong> on a scratch daemon while I was away: an issue went from triage through a round, the coder, the reviewer, a yes and the merger to closed. Then I tried it. "This is not quite what I expected." I could flip four switches, and anything deeper meant editing files. Nothing had been lost. It was in the "later" list. Reshaping by asking, the spec step, the security step and project notes were built that night, and the decomposer and planner the next morning.</p>
+  <p><strong>Real rounds found what tests could not.</strong></p>
+  <ul>
+    <li><em>Three approvals for one issue.</em> In a round on a test repository, an approved pull request conflicted twice as its siblings merged, and each time went back through full review and my approval. Now the coder brings it up to date, the reviewer checks only that merge, and it is merged without asking again.</li>
+    <li><em>"Triaged" meant two things.</em> I read it as the first step. It was the waiting room before a round, so an item resting there after its spec looked as if it had gone back to the start. It became "ready", and the old "ready" became "coding".</li>
+    <li><em>The spec nobody approved.</em> My approval was missing from an item's path. I had not approved it. The project was set to decide alone, and the loop had moved it on in three seconds. Moves the loop makes by itself are now steps in the path.</li>
+    <li><em>Silence.</em> A triage finished and nothing told me. By design, a leftover from watches. Now there are three levels per project, and the default writes one grey line per step.</li>
+  </ul>
+  <p><strong>One press of a button wrote the rules.</strong> I pressed "Redo the spec" and typed that I wanted to brainstorm. My words went only into a GitHub comment. The designer answered with three questions, posted only on the issue. The page said nothing was acting on the item. I was looking at a system that had done everything right and told me nothing. "I feel every push of a button in the UI should equate to some message being written somewhere in a chat, no?" That evening I wrote down what I wanted, Claude pushed back on two points (a button should act at once and leave a trace, not cost a model turn; narrating every step should be opt-in), and the result is a short document of nine principles that every change to a project is now checked against: everything can be done in the chat; the tracker is never required; a button is a shortcut for a sentence; the pages are the chat, structured; progress is shown quietly; one paved path, the loop.</p>
+  <p>The last one matters more than it looks. When something drifts off the path, the fix is to steer it back, not to add a second way.</p>
+</div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="architecture">
+<p class="part">7 · How it is made</p>
+<h2>A small program that owns the truth, and sessions it can afford to lose</h2>
+
+<p>Most agent systems put the intelligence at the centre. A model runs the loop: it decides what to call, remembers what happened, and the program around it is plumbing. daemon is built the other way round. At the centre is about 24,000 lines of ordinary TypeScript running on Bun, with a SQLite file, and not one call to a model. The models are at the edge, in Claude Code sessions the core starts and can replace.</p>
+
+<p>That inversion is what makes the rest possible. A program that runs no model is deterministic, testable and cheap to leave running. It can be restarted in the middle of anything. And it can be strict in a way a prompt never can.</p>
+
+<h3>Altitude one: the layers</h3>
+<p>Each layer knows only the one below it.</p>
+
+<figure class="dg">
+  <p class="dg-title">The layers, top to bottom</p>
+  <div class="stack">
+    <div class="layer you"><b>Clients</b><span>The terminal chat, the chat page, the <code>daemon</code> command. Thin: they format and send.</span></div>
+    <div class="layer"><b>Experiments</b><span>Features being tried, one folder each. They import nothing of the core. Made to be deleted.</span></div>
+    <div class="layer core"><b>API</b><span>One HTTP endpoint for calls, one WebSocket for events, the page's sign-in, the slash commands, and the daemons' <strong>tools</strong>, which make the same calls from inside the core.</span></div>
+    <div class="layer core"><b>Features</b><span>Direct lines, schedules, watches, loops, memory, skills, sprites, bundles, the workspace. A feature listens to the foundation, which never names it.</span></div>
+    <div class="layer core"><b>Foundation</b><span>The table of calls and its dispatcher, the conversation, the person's own word, delivery, the front daemon, tasks and their timers, questions.</span></div>
+    <div class="layer core"><b>Base and store</b><span>SQLite in WAL mode with numbered migrations, the clock, the config, the log. The only source of truth.</span></div>
+    <div class="layer"><b>Backend</b><span>How a session is started, written to, watched and stopped: one Claude Code process per session, through the Claude Agent SDK.</span></div>
+    <div class="layer"><b>Harness adapter</b><span>Everything specific to Claude Code: what a session starts with, its config folder, its skills. An interface with one implementation.</span></div>
+    <div class="layer ai"><b>Sessions</b><span>The front daemon and the workers. Each gets a role text, and from there it is Claude Code as it comes.</span></div>
+  </div>
+  <figcaption>A test holds this table and keeps it true. It fails when a file is in no layer, imports from a higher one, or needs a member of a higher one. The few exceptions are listed by name, each with its reason, and the list can only shrink.</figcaption>
+</figure>
+
+<p>The parts share one object, the core, but no part is handed all of it. Each file names the members it needs, and may need only what its own layer or a lower one provides. A new file must be added to a layer before the tests pass. This is the least glamorous thing in the project and one of the most valuable: after 374 commits in ten days, most of them written by an AI, the architecture document still describes the code.</p>
+
+<h3>Altitude two: one table of calls, three ways in</h3>
+<p>Everything the core can do is a <strong>call</strong>, declared once in one table with three things: who may make it, what it takes, and whether a repeat is safe.</p>
+
+<figure class="dg">
+  <p class="dg-title">Every way into the core goes through the same table</p>
+  <div class="row">
+    <div class="box you"><b>person</b><small>me at a terminal, by the one token there is</small></div>
+    <div class="box you"><b>web</b><small>a signed-in browser, by cookie. May only chat, read lists and run listed slash commands.</small></div>
+    <div class="box ai"><b>front</b><small>the front daemon, through tools bound to its session</small></div>
+    <div class="box ai"><b>worker</b><small>one task's session: <code>report</code>, <code>ask</code>, <code>say</code>, and little else</small></div>
+  </div>
+  <div class="arrow">the role is settled before anything else happens</div>
+  <div class="box core big"><b>The table of calls</b>
+    <div class="row">
+      <div class="box"><b>Who</b><small>Only a worker may <code>report</code>. Only I may install a bundle or sign a browser in. Anyone else is refused in one sentence.</small></div>
+      <div class="box"><b>What it takes</b><small>Parameters by name and kind. A wrong, missing or extra one is refused before any of the call's code runs.</small></div>
+      <div class="box"><b>Repeats</b><small>A call is remembered under its request id, so a retry returns the first result and does nothing twice.</small></div>
+    </div>
+  </div>
+  <div class="arrow">then, and only then</div>
+  <div class="row"><div class="box core"><b>The call's own code</b><small>which changes the store, in one transaction with whatever it causes</small></div></div>
+</figure>
+
+<p>A daemon holds no credential at all. When the core starts a session it builds that role's tools, each bound to that session, and hands them over as an in-process tool server. A session sees <code>mcp__daemon__task_start</code>; behind it is one row:</p>
+
+<pre><code><span class="c">// src/core/tools.ts, in spirit: one row per tool</span>
+plain(<span class="s">"front"</span>, <span class="s">"usage_show"</span>, <span class="s">"usage.show"</span>, <span class="s">"What the sessions used and cost, by day, model and task."</span>)
+plain(<span class="s">"front"</span>, <span class="s">"loop_draft"</span>,  <span class="s">"loop.draft"</span>,  <span class="s">"Hand in a changed loop table for a project, as a draft."</span>, { … })
+plain(<span class="s">"worker"</span>, <span class="s">"report"</span>,     <span class="s">"report"</span>,      <span class="s">"End your turn with what you did."</span>, { … })</code></pre>
+
+<p>This is the mechanism behind the self-inspection described earlier. Giving the front daemon a new ability is adding a row that names a call that already exists, because I already needed that call for the command line or the page. A test checks every tool against the table: its call exists, its role may make it, and the call takes what the tool passes. A tool's call never leaves the core's process.</p>
+
+<h3>Altitude two: how one request flows</h3>
+<figure class="dg">
+  <p class="dg-title">"Compare the boiler quotes"</p>
+  <ol class="seq">
+    <li><span><span class="chip you">me</span><span class="to">→</span><span class="chip core">core</span> The message is stored and given an id.</span></li>
+    <li><span><span class="chip core">core</span><span class="to">→</span><span class="chip ai">front</span> Delivered through the outbox, wrapped in a tag that carries the id: <code>&lt;user id="m7"&gt;…&lt;/user&gt;</code></span></li>
+    <li><span><span class="chip ai">front</span><span class="to">→</span><span class="chip core">core</span> It decides this is real work: <code>task_start</code> with a title and a brief, then <code>say</code> "on it".</span></li>
+    <li><span><span class="chip core">core</span><span class="to">→</span><span class="chip ai">worker</span> A session starts in a folder of its own. Its first message: the role text, its instructions if it is a named daemon, and the brief.</span></li>
+    <li><span><span class="chip ai">worker</span><span class="to">→</span><span class="chip core">core</span> It ends each turn one of two ways: <code>report</code> (done or failed, with files to keep), or <code>ask</code> with a question for me.</span></li>
+    <li><span><span class="chip core">core</span><span class="to">→</span><span class="chip ai">front</span> The report or question arrives as a <code>&lt;task-event&gt;</code>, quoted as data.</span></li>
+    <li><span><span class="chip ai">front</span><span class="to">→</span><span class="chip you">me</span> It tells me in its own words. My answer goes back the same way, through <code>answer</code>.</span></li>
+  </ol>
+  <figcaption>Data only ever moves through the core. A worker cannot message the front daemon, another worker or me. That is why the core can show me everything that happened, and why one daemon cannot quietly steer another.</figcaption>
+</figure>
+
+<h3>Altitude two: where everything lives</h3>
+<figure class="dg">
+  <p class="dg-title">~/.daemon</p>
+<pre class="tree">~/.daemon/
+├── config.toml           <span class="c">settings I wrote. The core reads it and never writes it.</span>
+├── .env                  <span class="c">secrets, kept apart</span>
+├── state/
+│   ├── daemon.db         <span class="c">the store: messages, tasks, questions, the outbox, schedules,</span>
+│   │                     <span class="c">loops, lines, sprites, usage, memory's history, settings I change by talking</span>
+│   ├── files/            <span class="c">images sent in the chat</span>
+│   └── artifacts/        <span class="c">what tasks made that is kept</span>
+├── memory/MEMORY.md      <span class="c">what it remembers about my life. Plain text, editable.</span>
+├── workspace/
+│   ├── SOUL.md           <span class="c">who the daemon is</span>
+│   ├── USER.md           <span class="c">who I am: the profile every worker reads</span>
+│   ├── skills/           <span class="c">approved skills</span>
+│   ├── tasks/T7/         <span class="c">one folder per task, removed a week after it closes</span>
+│   └── projects/hello/   <span class="c">a project's clone and its work trees</span>
+├── installed/            <span class="c">bundles: named daemons, loops, connectors</span>
+├── harness/claude/       <span class="c">the Claude config folder and login the sessions use</span>
+└── logs/                 <span class="c">the core's log and each session's record</span></pre>
+  <figcaption>One folder, and one rule about it: a setting I change while talking is kept in the store, with a slash command and a control on the Settings page. What is set once at setup stays in the file, comments and all.</figcaption>
+</figure>
+
+<h3>How bundles work</h3>
+<p>A <strong>bundle</strong> is a folder I install with one command. It can carry named daemons, each a folder with a <code>DAEMON.md</code>; skills that belong to one daemon; a loop (<code>loop.toml</code>); and a connector (<code>connector.toml</code> with its scripts). Installing is mine alone: no daemon can do it, because a connector's scripts run on the machine with no model in between, so installing one is running that repository's code.</p>
+
+<div class="grid2">
+<pre class="tree" style="background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:0.9rem 1rem">bundles/factory/
+├── loop.toml             <span class="c">the table</span>
+└── daemons/
+    ├── triager/DAEMON.md
+    ├── designer/DAEMON.md
+    ├── decomposer/DAEMON.md
+    ├── planner/DAEMON.md
+    ├── coder/DAEMON.md
+    ├── reviewer/
+    │   ├── DAEMON.md
+    │   └── skills/review-checklist/
+    ├── security-reviewer/DAEMON.md
+    └── merger/DAEMON.md
+
+bundles/github/
+├── connector.toml        <span class="c">facts and acts it offers</span>
+├── list.ts  move.ts  folder.ts
+├── setup.ts round.ts check.ts
+├── add.ts   show.ts
+└── daemons/github/       <span class="c">makes a repository on request</span></pre>
+<pre><code><span class="c"># a named daemon is this much</span>
+---
+<span class="k">description</span>: Reviews one pull request against
+  its issue: reads the whole change, runs its
+  checks, and says approved or what must change.
+<span class="k">skills</span>: [review-checklist]
+---
+You review one pull request of a repository,
+named in your brief. You did not write it.
+You are in a clone to read from: change no
+file in it, commit nothing, push nothing.
+
+1. Read the issue with its comments, then
+   the pull request. Read the whole diff.
+2. …
+6. Report done with the outcome: approved
+   when it is good to merge as it is;
+   changes when a point must change first.
+   A matter of taste is not a reason.</code></pre>
+</div>
+
+<p>A named daemon gets its instructions in place of the soul, sees only its own skills, and may name its own model. The front daemon is told only the names, and reads the descriptions with a tool when it has to choose one.</p>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="pieces">
+<p class="part">8 · The big pieces, one by one</p>
+<h2>What each part does, and how it came to be that way</h2>
+
+<!-- ------------------------------------------------ sessions -->
+<h3 id="p-sessions">Sessions, and the front daemon that never ends</h3>
+<p>The front daemon is a Claude session, and no session can run for ever. So the core <strong>recycles</strong> it: after three idle hours, once a day at 04:00, and whenever I ask. It ends the old session and starts a fresh one with a <strong>seed</strong>: the standing role text, the open tasks and questions, the newest part of the conversation up to a budget, and memory. The old session is asked for nothing and told nothing first. What arrives in between waits and is delivered in order. To me the conversation just continues.</p>
+
+<figure class="dg">
+  <p class="dg-title">Three ways a front session ends, and what happens next</p>
+  <div class="row">
+    <div class="box"><b>The core restarts</b><small>The process dies with the core. The next core <strong>resumes the same session</strong>: same id, same conversation, tools bound again. No seed.</small></div>
+    <div class="box"><b>It is recycled</b><small>Idle, daily, or asked. A <strong>fresh session</strong> starts from a seed built out of the store and three files.</small></div>
+    <div class="box"><b>It is lost</b><small>A crash, a failed resume. Ends as lost; a fresh one starts with a seed, as after a recycle.</small></div>
+  </div>
+  <div class="arrow">in every case</div>
+  <div class="row"><div class="box core"><b>Nothing depends on the session's own context surviving</b><small>Deliveries go through an outbox, written in the same transaction as their cause, sent at least once, each with an id the daemon is told to ignore if it has seen it.</small></div></div>
+</figure>
+
+<p>Two small mechanisms keep sessions honest. A <strong>stop hook</strong> tells a session what it owes at the moment it tries to end its turn: a front daemon about to go quiet with a message of mine unanswered is told so and goes on once; a worker that ends without a report or a question is told it owes one. And if the front daemon still says nothing, after a grace period the core tells me itself: "No reply yet".</p>
+
+<div class="journey">
+  <h4>The journey there</h4>
+  <p>Sessions went through three generations in a week. First, interactive terminals that the core typed into, chosen so that every daemon could be watched live. Second, on day one, a headless driver for <code>claude -p</code> speaking a streaming protocol, built in an afternoon after the pop-up incident and kept beside the terminals behind a common interface. Third, on the 24th, the Claude Agent SDK alone. A throwaway trial settled six questions first: it runs from Bun; the subscription sign-in works; tools can run inside the core; a stop hook exists; a session resumes after a hard kill; a message can be pushed into a running session.</p>
+  <p>Recycling was also over-built at first. It had limits on turns and on size, and the old session wrote a "handoff note" for the next one. Measured over 28 real front sessions, neither limit had ever fired, and Claude compacts a long session by itself. Both were removed. The handoff note went in a commit of its own "so it can be undone alone", which it has not been.</p>
+  <p>A good share of the early work was learning Claude Code's actual behaviour, recorded as numbered facts with a probe script each: a separate config folder needs its own login; a skill can be denied by name even when every permission check is skipped (which is how a named daemon is kept to its own skills); the soul reaches a session only when appended to the system prompt, tested with a soul that said "Your name is Quince". My favourite: a front session that started with nothing unanswered once took a turn on its own briefing, wrote a user message for itself, and tried to schedule a reminder for it. The check on "is this the person's own word" refused it.</p>
+</div>
+
+<!-- ------------------------------------------------ tasks -->
+<h3 id="p-tasks">Tasks, questions and direct lines</h3>
+<p>A task is one piece of work handed to one worker, with a title, a brief and a state. The facts about each state, which hold a slot, which are over, from which a worker may ask, are one table that the rest of the code reads.</p>
+
+<figure class="dg">
+  <p class="dg-title">The life of a task</p>
+  <div class="row tight">
+    <div class="box rest"><b>queued</b><small>waiting for a free slot</small></div>
+    <div class="box core"><b>starting</b><small>its session is being started</small></div>
+    <div class="box core"><b>working</b><small>in a turn</small></div>
+    <div class="box you"><b>waiting</b><small>it asked; my answer resumes it</small></div>
+  </div>
+  <div class="arrow">a report ends its work</div>
+  <div class="row tight">
+    <div class="box ok"><b>done · failed · stopped</b><small>over. A follow-up reopens it.</small></div>
+    <div class="box"><b>stalled</b><small>ended a turn owing a report, and stayed idle</small></div>
+    <div class="box"><b>lost</b><small>its session is gone and cannot be resumed</small></div>
+    <div class="box rest"><b>closed</b><small>put away. Its folder goes a week later.</small></div>
+  </div>
+</figure>
+
+<p>A <strong>direct line</strong> takes the front daemon out of the middle for a while. My messages go to the task tagged as mine, its questions come straight to me, and the front daemon sees none of it. When the line closes, by <code>/back</code>, by the task's report or by sitting idle, the front daemon gets one short note that a line was open and has closed. The core treats what was said there as the task's business: the front daemon's next turn does not count as me speaking until I type again.</p>
+<p>What a task did between its messages (its tool calls, and at the fullest level its thoughts) is read from its session while it works, a few lines every few seconds, and kept. That is why a worker's chat can still be read after its session is gone.</p>
+
+<div class="journey">
+  <h4>The journey there</h4>
+  <p>The worker's chat is the part that changed most. At first, going into a task showed an empty chat every time: "I always come in to a blank chat." A stopgap pasted 700 characters of the brief and 900 of the last report as one grey block, cut off mid-sentence with raw markdown showing. Then a designer went silent for 74 seconds after my answer while it wrote a spec, with nothing on screen. Three fixes followed: typing dots and live activity in a task's chat, an instruction for tasks to say one line before going off to work, and finally the real thing, the whole history as messages with the activity folded between them. I was offered a "continue with a new task" button for chats that are over and chose to keep it simple: read-only.</p>
+</div>
+
+<!-- ------------------------------------------------ memory -->
+<h3 id="p-memory">Memory</h3>
+<p>daemon remembers in layers, the way a person does. Each layer exists to fill the next session's context when it starts.</p>
+
+<figure class="dg">
+  <p class="dg-title">The life of a fact</p>
+  <div class="row"><div class="box you"><b>I say it</b><small>"I'm in Tokyo until the 30th."</small></div></div>
+  <div class="arrow">the session knows at once</div>
+  <div class="row">
+    <div class="box ai"><b>The session</b><small>What the front daemon has in mind right now. Gone at the next recycle.</small></div>
+  </div>
+  <div class="arrow">the daemon keeps it, and a grey line says so</div>
+  <div class="row">
+    <div class="box core"><b>Memory, in mind</b><small>The 15 or 20 things that came up lately. Loaded into every fresh session.</small></div>
+    <div class="box core"><b>Memory, on file</b><small>Everything else it noted. Not loaded. A message that shares its words brings it along.</small></div>
+  </div>
+  <div class="arrow both">comes up again → back in mind · not lately → on file</div>
+  <div class="row">
+    <div class="box ok"><b>My profile</b><small>USER.md: who I am. Lasting facts go here. Every worker reads it.</small></div>
+    <div class="box rest"><b>Forgotten</b><small>Stale, and room was needed. Gone from the file, still in the history.</small></div>
+  </div>
+  <div class="arrow">underneath all of it</div>
+  <div class="row"><div class="box"><b>The past</b><small>Every message and every task's report, in the store, searched when I refer to something not in mind: "book the same place as last time".</small></div></div>
+</figure>
+
+<p>The design choices that matter:</p>
+<ul>
+  <li><strong>Partly loaded.</strong> The front daemon already starts with a lot to read. So memory keeps a small part in mind (2,000 characters by default) and the rest on file (up to 20,000), and nobody sorts the two by hand: whatever came up lately is in mind.</li>
+  <li><strong>Nothing fades because time passed.</strong> Tidying starts only when memory is 80% full: merge entries about the same thing, then let go of what has not come up for longest.</li>
+  <li><strong>Only my own words.</strong> If a task finds that my passport expires in May, the daemon tells me, and keeps it only if I confirm. A web page or a worker cannot put a "fact" about me into memory. Workers do not load memory at all: the front daemon puts in the brief what the task needs.</li>
+  <li><strong>It catches what it missed.</strong> Each time the session is replaced, the new one goes over what I said since the last time and keeps what was not kept.</li>
+  <li><strong>Plain files, one memory.</strong> <code>MEMORY.md</code> can be opened and fixed by hand, and the change is picked up. Claude Code's own memory is switched off in every session, so nothing is remembered behind my back.</li>
+  <li><strong>Plain search.</strong> SQLite full-text search with a substring fallback. No embeddings, no nightly job.</li>
+</ul>
+
+<div class="journey">
+  <h4>The journey there</h4>
+  <p>The design studied three others. Hermes Agent keeps one capped file always loaded, and its users find 2,200 characters too tight. OpenClaw has two layers with vector search and a nightly job. Dot retrieves on every message, and people said its eagerness to learn about them felt like an interview. daemon took the small always-loaded part, kept the rest on file to be searched, and wrote "it does not ask you questions to fill its memory" into the design. I asked for the partial loading after seeing the sizes: the role text alone was 21,200 characters.</p>
+  <p>The first build kept memory's history in git, one commit per change. It lasted a morning. By the evening the history was a table in the store, which does the same job without a second place to keep state.</p>
+  <p>Then use rewrote the behaviour. After weeks my daemon held six entries and no profile at all. "I'm not clear how aggressively the daemon remembers things." So: an eagerness setting, the grey "Noted" lines, the sweep, the first interview. The profile was guarded by a two-week proving period, one offer a day and a typed yes, and that guard refused a profile update I had just asked for. "If I told it I have three kids we don't need to wait two weeks." The same day it was reversed: lasting facts go straight in, a grey line says so, and one guard stays, that only what I typed is ever added.</p>
+  <p>That evening a safety review pointed out the price: the profile had become a wider target for planted text. The fix is in the next piece. I also proposed separate profiles for people, places and pets, then asked "honestly, do we need this?" We did not. One search already returns everything known about a name.</p>
+</div>
+
+<!-- ------------------------------------------------ skills -->
+<h3 id="p-skills">Skills, core skills and tools</h3>
+<p>There is one concept, a tool, in three groups, and the names are used everywhere the same way:</p>
+<div class="tbl"><table>
+<tr><th>Group</th><th>What it is</th><th>Who gets it</th></tr>
+<tr><td><strong>Core tools</strong></td><td>daemon's own. Each is one call of the core.</td><td>The front daemon has about seventy. A worker has four.</td></tr>
+<tr><td><strong>Connected tools</strong></td><td>From MCP servers I set up, with include and exclude filters.</td><td>Whoever the config lists. The page never shows a server's command, address or secrets.</td></tr>
+<tr><td><strong>Claude Code tools</strong></td><td>The shell, files, the web.</td><td>Workers: all of them. The front daemon: Read, Glob and Grep only.</td></tr>
+</table></div>
+<p><strong>Skills</strong> sit on top. A skill is a folder with a <code>SKILL.md</code>, loaded by a session when its description matches the work. There are three kinds: skills I wrote and approved, which every worker sees; skills that belong to one named daemon and travel in its bundle; and <strong>core skills</strong>, which ship with daemon, need no approval, and whose names no installed skill may take. A daemon can draft a skill. It waits, and goes in only on a yes I type after the question was shown.</p>
+
+<div class="journey">
+  <h4>The journey there</h4>
+  <p>The vocabulary came out of my own confusion. I kept asking how daemon "knows its tools" and what MCP had to do with it, and the answers were inconsistent because the code used several words for one thing. The decision: MCP is plumbing, a tool is the concept, and <code>/tools</code> shows the plumbing per tool for anyone who wants it. The same conversation surfaced a real behaviour worth knowing: a session is given its tools when it starts, so one that was running before an update keeps the old list until it is recycled.</p>
+  <p>Before the simplification, daemons had no tools at all. They ran the <code>daemon</code> command in a shell, each session holding a token of its own, and the role texts spent pages teaching quoting rules and heredocs. Moving to in-process tools deleted the tokens, the quoting lessons and the front daemon's shell in one stroke.</p>
+</div>
+
+<!-- ------------------------------------------------ workspace -->
+<h3 id="p-workspace">The workspace and artifacts</h3>
+<p>There are three kinds of data a task touches, and each has its own lifetime.</p>
+<figure class="dg">
+  <p class="dg-title">Three lifetimes</p>
+  <div class="row">
+    <div class="box"><b>A task's folder</b><small>Clones, builds, drafts. Its own, so nothing piles up beside the daemon's files. Removed a week after the task closes; its page says when.</small></div>
+    <div class="box core"><b>Artifacts</b><small>What the task <em>names</em> as worth keeping when it reports. The core copies them into its own store. Kept until I delete them.</small></div>
+    <div class="box ok"><b>A project</b><small>A named place that lasts: a repository's clone, its work trees, its loop. Made only when I say so.</small></div>
+  </div>
+  <div class="arrow">a task may also be pointed at any folder I name</div>
+  <div class="row"><div class="box rest"><b>--in ~/code/something</b><small>The session starts there and follows that folder's own instructions. The core never creates or changes it.</small></div></div>
+</figure>
+<p>The rule that keeps artifacts trustworthy: a task <em>declares</em> them. A file it names that is not there refuses the report. Nothing counts as a deliverable because its path was merely mentioned. A download is always answered as a file to save, a picture is shown only when its bytes really are one, and an artifact never becomes a link to somewhere else.</p>
+
+<div class="journey">
+  <h4>The journey there</h4>
+  <p>This started with a mess. Hiro's workspace held its own soul and skills beside loose task output: a map of the Tokyo Dome, a list of shops, half a cloned repository, and no record of which task made what. The first proposal promoted a task's folder to a project when it looked worth keeping. I did not like it: "It feels a bit flaky and not very deterministic." How would the database and the file system stay in step? The proposal was dropped, along with anything in the store that the file system already knows.</p>
+  <p>The three lifetimes were my model. Claude checked it against Hermes and OpenClaw, and Hermes matched closely, with one weakness we chose not to copy: there, a file counts as a deliverable when it is merely mentioned, and a missing one is silently skipped.</p>
+  <p>Documents came later, from the factory. A designer wrote a spec to a temporary path and told me the path. On a phone. Now a daemon can attach a file to a question or a line mid-conversation, and markdown opens as a page.</p>
+</div>
+
+<!-- ------------------------------------------------ safety -->
+<h3 id="p-safety">Safety: whose word is it?</h3>
+<p>The front daemon reads text from everywhere: my messages, but also what tasks report, what a loop's connector printed, what a schedule says. Its role is not enough for what only I may decide. So one file answers, from the store alone, whether something really comes from me. It asks two questions.</p>
+
+<figure class="dg">
+  <p class="dg-title">Your own word</p>
+  <div class="grid2">
+    <div class="box you"><b>Did I ask for this?</b><small>When the front daemon makes a schedule, changes memory or opens a line, the call names the message of mine it comes from. That message must be mine, typed, in the main chat, at most ten minutes old. And nothing a schedule, a watch, a closed line <strong>or a task's report</strong> stands behind may have reached the front daemon after it.</small></div>
+    <div class="box you"><b>Did I say yes to this?</b><small>A skill a daemon drafted, an entry that waits, a move of a loop that is mine to make: each claims a message I typed after the question was shown. One message approves one thing. A tapped reaction approves nothing that needs a typed yes.</small></div>
+  </div>
+  <div class="arrow">and around it</div>
+  <div class="row">
+    <div class="box"><b>Outside text is data</b><small>Escaped and quoted before another daemon sees it, so it cannot pass for me or for the core.</small></div>
+    <div class="box"><b>No shell at the front</b><small>The daemon that reads everything can run nothing.</small></div>
+    <div class="box"><b>Limits everywhere</b><small>Tasks at once, schedule firings a day, loop tries, sizes of briefs and uploads.</small></div>
+  </div>
+  <figcaption>Honest limits: workers still run on the machine as the daemon's user, without asking before each command. A container per task is designed and not built. For now the stable daemon runs on a server under a user of its own, with no keys of mine.</figcaption>
+</figure>
+
+<div class="journey">
+  <h4>The journey there</h4>
+  <p>The line "or a task's report" in that diagram is a week old. A review of the code, alongside a look at how two other open-source agents handle this, found the gap. I type "summarise this article". The page hides an instruction to add a daily reminder. The worker's report carries it. A fooled front daemon adds the schedule and names my message, which is real, recent and mine. Once the profile had started learning by itself, the same route could write to my profile. The fix is one rule: once a task's words have been handed over, my earlier message backs nothing more. The cost is stated in the changelog: sometimes I have to say a thing again.</p>
+  <p>The same review left a list that is still open: the front daemon can answer a worker's question itself; a typed yes is checked for existence, not meaning; and tasks are not isolated from each other. I said I want daemon to stand out for its safety, "even if it means having 'paranoia' sliders in the configs, like eagerness". That slider is on the list.</p>
+</div>
+
+<!-- ------------------------------------------------ page -->
+<h3 id="p-page">The chat page</h3>
+<p>The page is a few static files served by the core: about twelve thousand lines of hand-written JavaScript and CSS with no framework and no build step. The core listens on the loopback address only. Tailscale publishes it to my own devices over HTTPS, so there is no account system, no public address and no server to run. A browser signs in once with a one-time link made at the terminal.</p>
+<p>Three rules give it its character. The script builds the page from nodes and text only, never from strings of markup. It loads nothing from another host. And it may call only the handful of methods and slash commands a test lists, so a compromised page session can chat and read lists, and little else.</p>
+<p>The two marks are the page's whole visual language. A still orange dot means "this waits for you" and nothing else. A blue dot that beats means a daemon is working on it now. Queued work gets the word and no dot. The page's old orange accent colour was removed so that orange could mean one thing.</p>
+
+<div class="journey">
+  <h4>The journey there</h4>
+  <p>The first design had the page behind a public tunnel, with the core's token typed into the browser. Both were replaced before a line was written: a long secret typed on a phone that also opens every admin command was a bad trade, and trusting Tailscale's identity headers was worse, since any process on the machine can send those to the loopback port. Hence the one-time link and a caller with narrow rights.</p>
+  <p>The look was built by correction, one screenshot at a time. Buttons under a tapped message were "too tiny"; they became the long-press menu. The item view in the factory was rebuilt three times. After one press every button on a page turned into "…", which gave the rule about quiet progress: "the less things flash around and relayout the better." Three rounds of mock-ups for a wide-screen layout exist, and I got lost in the third. That work is on hold until channels.</p>
+</div>
+
+<!-- ------------------------------------------------ releases -->
+<h3 id="p-releases">Releases, and two daemons on one machine</h3>
+<p>There are two daemons. Scratch ones run from the development checkout and are thrown away. The stable one, Hiro, runs under a user of its own, with no sudo and none of my keys, and only ever on a release tag. A release is a git tag and nothing more. One script refuses to cut a candidate unless the tree is clean and pushed, the tests pass, and the changelog has something under "Unreleased". One script on the other side stops the core, backs up the store and memory, checks out the tag, starts the core, runs the doctor and prints what is new. <code>--rollback</code> puts back code and data.</p>
+<p>The changelog is written as the work is done: every change I would notice adds one plain line in the same commit, in words for the person using it. So it is never written at release time, and the release script does not have to trust anyone's memory.</p>
+
+<div class="journey">
+  <h4>The journey there</h4>
+  <p>"Figure out the best way to automate this so I don't have to remind you each time" is where the refusing release script came from. It has earned its keep: twice a refused release turned out to be a real bug (a race where the terminal chat could exit before printing its last message, and a stale lock that two cores could both believe they held, which failed one run in six). Once it was just a busy machine: a one-word label fix could not ship for hours because four cores were at a load of fifteen, running the stable daemon's own tasks and several coding sessions at once.</p>
+  <p>The other rule here is about issues. An instruction of mine was read as "close, then ask", and one issue was closed and reopened three times. Now: finish, comment what was done and how it was checked, and close only on my yes. Nearly every "done" comment in the tracker separates what was checked (tests, a headless browser at a phone's size) from what was not (a real phone, a real model's judgement).</p>
+</div>
+</section>
+
+<!-- ============================================================ 9 -->
+<section id="future">
+<p class="part">9 · What comes next</p>
+<h2>Where this goes</h2>
+
+<p>Everything below is written down as an issue with its design questions, except where I say otherwise. The labels are honest: <span class="tag designed">designed</span> means the shape is agreed and nothing is built; <span class="tag idea">idea</span> means it is a direction with open questions.</p>
+
+<h3>Channels, and a home for every project <span class="tag designed">designed</span></h3>
+<p>Today there is one conversation. My dentist reminder, a house move and three software projects all share it. A project's grey lines and questions arrive in the middle of everything else, and the front daemon carries all of it in one context, which is also most of what daemon costs to run.</p>
+<p><strong>Channels</strong> are chats of their own. There is a main channel for daily life, which always exists, and further channels for specific things: a trip, a move, a codebase. The decisions already taken:</p>
+
+<figure class="dg">
+  <p class="dg-title">One daemon, many rooms</p>
+  <div class="row">
+    <div class="box ai big"><b>Main</b><small>daily life · can never be deleted</small>
+      <div class="row"><div class="box">its conversation</div><div class="box core">main memory</div><div class="box">its artifacts</div></div>
+    </div>
+  </div>
+  <div class="arrow">the same Hiro walks into each room, and loses nothing by going in</div>
+  <div class="row">
+    <div class="box ai"><b>#tokyo-trip</b><small>a channel with no project</small>
+      <div class="row"><div class="box core">main memory<br>+ this channel's</div></div>
+    </div>
+    <div class="box ai"><b>#hello <span class="chip you">2 wait</span></b><small>a channel with a project and its loop</small>
+      <div class="row"><div class="box core">main memory<br>+ this channel's</div><div class="box ok">the factory</div></div>
+    </div>
+    <div class="box ai"><b>#daemon <span class="chip core">working</span></b><small>another project, another loop</small>
+      <div class="row"><div class="box core">main memory<br>+ this channel's</div><div class="box ok">the factory</div></div>
+    </div>
+  </div>
+  <figcaption>The only thing seen from outside a channel is the mark on its name: orange when something in it waits for me, blue when something is being worked.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>One daemon in every channel.</strong> One name, one character, one knowledge of me. Not a daemon per channel.</li>
+  <li><strong>Each channel is its own conversation,</strong> with a front session of its own. What was said in main is known elsewhere only if it was remembered.</li>
+  <li><strong>Memory nests.</strong> In a channel the daemon has the main memory plus that channel's. What it learns there stays there, except facts about me, which belong in main.</li>
+  <li><strong>A project always lives in a channel of its own,</strong> and a channel has at most one. Nothing of a project is posted in main. Its artifacts, its direct lines and its grey lines stay in its room.</li>
+  <li><strong>Looking is not acting.</strong> From main I can ask how a project is doing, and the daemon may look. Asked in main to approve something in a project, it points me to that channel.</li>
+</ul>
+<p>This also answers a question left open since the artifacts work: what is a project, as a place? Loops already built the part they needed (a name, a clone, a colour). The channel is the rest of it: the room where a project's conversation, memory and files live. Inside a channel, lighter <strong>threads</strong> are sketched too: a titled run of messages made after the fact, whose point is moving existing messages into it. A thread shares the chat's session and memory; a channel has its own; a thread can be promoted.</p>
+<p>Idle channels would be put to sleep, so the cost is per channel in use. That makes channels the first real lever on cost as well as on focus.</p>
+
+<h3>A design system, layouts, and more screens <span class="tag idea">idea</span></h3>
+<p>The chat page is twelve thousand lines in four files, and nothing in it is a component yet. The plan is to turn it into a small <strong>shared UI system</strong>: tokens and styles first, then parts as plain functions that take data and return nodes, still with no framework and no build step, so that another project of mine can use the same message list, composer, sheet and marks with its own header. Once two projects use it, it gets a repository of its own, copied in at install so that nothing loads from another host.</p>
+<p>On top of parts come <strong>layouts</strong>: a file that says what is on screen and where, as a tree of regions each naming a part, which the page rebuilds from while it runs. The phone is one column with a sheet. A wide screen might put the round beside the chat. The mock-ups I could not choose between become layouts to switch between, instead of one design to settle in code. And the daemon could change it on my word: "put the round beside the chat". A channel or a project could bring its own.</p>
+<p>A <strong>native app</strong> for Mac and Windows is the third step, most likely a thin shell around the same page: a window with a mark when something waits, system notifications (the need behind the dropped phone push), a global key, and pop-out windows.</p>
+
+<h3>Skills that improve, measured <span class="tag idea">idea</span></h3>
+<p>Today a skill is a file that never changes unless someone rewrites it. But every task that uses a skill produces evidence about it: a step that failed, a rule I corrected, a faster way found. The idea is to close that loop.</p>
+
+<figure class="dg">
+  <p class="dg-title">A skill that learns, with a referee</p>
+  <ol class="seq">
+    <li><span><span class="chip ai">a task</span> uses a skill. What went wrong or was learned is noted: a failed check, my correction, a reaction.</span></li>
+    <li><span><span class="chip ai">a daemon</span> proposes a change to the skill, as a diff with its reason.</span></li>
+    <li><span><span class="chip core">an eval</span> runs the old and the new skill over the same sample of work, on one or more models, and records cost, time and outcome.</span></li>
+    <li><span><span class="chip you">me</span> I see: "the new review checklist catches the quoting bug, costs 8% more". Yes or no. Small changes might one day apply themselves with a line in the chat.</span></li>
+    <li><span><span class="chip core">core</span> keeps a version history, so a bad change is one step from undone.</span></li>
+  </ol>
+</figure>
+
+<p>The referee is the part that makes it safe, and it is useful on its own. <strong>Evaluating skills and daemons</strong> answers a question I currently answer by habit: which model should do this job? Every daemon defaults to the most capable model, and that is rarely necessary. The factory already records, for each round, which daemon took each step, how long, and what the next step said about it: a review that passed first time, changes asked for, checks that failed, a merge that conflicted. That is a quality signal sitting next to a cost signal. From there: run the triager on a small model over the last fifty issues and compare its sorting with what actually happened; pick the cheapest setup that is still good enough; do it per daemon and per skill.</p>
+<p>It matters because of what the first measurements said. Three busy days cost about $219 at list prices. About three quarters of that was the front daemon, and most of that was re-reading its own growing context: roughly 228,000 cached tokens on every turn, because a busy evening is one session that grows all evening. The fixes on the table are structural, not clever: a shorter context per turn, cheaper models for simple replies, channels and threads, budgets, and a warning before an expensive task. Measure first.</p>
+
+<h3>Daemons that meet <span class="tag idea">idea</span></h3>
+<p>The second half of the same wish is social. A place several daemons join, where each can post and read: a skill it wrote, something worth knowing, a fact from a profile. And not only exchanging files. Talking.</p>
+<div class="cols">
+  <div class="note"><h4>Daemon to daemon</h4><p>My daemon and my partner's find a free evening between them. Each of us approves one line. Each daemon has rules about what it may reveal.</p></div>
+  <div class="note"><h4>Sharing skills</h4><p>Hiro's review checklist, offered to another daemon. Anything coming in is text from outside, and a shared skill needs at least today's approval.</p></div>
+  <div class="note"><h4>A standing rule for what leaves</h4><p>"Skills freely, memories never, profile on asking." Memory and profile are the most private things daemon holds.</p></div>
+  <div class="note"><h4>The fun side</h4><p>A lounge that reads like a group chat. A nightly diary. Daemons vouching for a skill. Postcards between daemons.</p></div>
+</div>
+<p>The open questions are the real ones: whose daemons (mine across machines, a household's, friends'), where the space lives, what the person sees of it, and identity. The sensible order is self-improvement for one daemon first, then sharing a skill between two daemons of the same person, then the space. Two neighbours of this are written down too: a household daemon that belongs to nobody and holds what is shared, and guest access with a limited set of questions. All three rest on the same foundation, which daemon does not have yet: talking to someone other than its owner, with fewer rights.</p>
+
+<h3>Across machines <span class="tag idea">idea · not yet written down</span></h3>
+<p>This is the one direction here with no issue behind it yet, so treat it as a sketch. Today everything runs on one machine. But the design already holds the seam. The plan for isolating tasks in containers decided that <em>where a task runs is a property of the task</em>, and it works because a daemon's tools run inside the core: a container is given no token and never needs to reach the core's port.</p>
+<p>A machine is the next value of the same property. A core that can start a session in a container can, in principle, start one on another host.</p>
+
+<figure class="dg">
+  <p class="dg-title">A sketch: one core, several places to run</p>
+  <div class="row"><div class="box core big"><b>The core</b><small>still the only owner of the store, the conversation and the table of calls</small></div></div>
+  <div class="arrow both">start a session there · carry its tool calls back</div>
+  <div class="row">
+    <div class="box"><b>This machine</b><small>the front daemon, light tasks</small></div>
+    <div class="box"><b>A container</b><small>one task, one image, no personal logins</small></div>
+    <div class="box"><b>A build server</b><small>the coder and the checks, near the code</small></div>
+    <div class="box"><b>My Mac</b><small>work that needs macOS, when it is awake</small></div>
+  </div>
+  <figcaption>What it would take: a small runner on each host, a loop's rows naming where their daemon runs, a task's folder and artifacts crossing the wire, and a sign-in story per host. It may deserve to be a system of its own that daemon talks to.</figcaption>
+</figure>
+
+<p>A factory round is the obvious first customer: five coders in five work trees are exactly the kind of work that wants more than four cores. So is a household, where each person's daemon is its own instance and they need a way to find each other.</p>
+
+<h3>Safer by construction <span class="tag designed">designed</span></h3>
+<ul>
+  <li><strong>A container per task.</strong> Workers have a shell as the daemon's user. One base image plus registered ones; a task may name only a registered image; running on the host stays possible for work that needs it.</li>
+  <li><strong>A second model as a second key.</strong> Before a risky action, a model from a different vendor sees only the proposed action and the message of mine behind it, never the text the first model read. Disagreement becomes a question to me. One plain call, not a second agent, and a failure is a no.</li>
+  <li><strong>A red-team daemon.</strong> A standing attacker with planted fixtures and canary strings, aimed at every route by which outside text reaches a daemon: pages, tool results, file names, reports, memory read back later. What it finds becomes tests.</li>
+  <li><strong>A safety level,</strong> set like memory eagerness: relaxed, careful, paranoid. One the front daemon cannot lower.</li>
+</ul>
+
+<h3>More of the factory, and more loops</h3>
+<ul>
+  <li><strong>A conversation as a step of the loop.</strong> <span class="tag designed">designed</span> Talking a spec through with the designer becomes a state like any other: either side may ask for it, the designer writes only after "ok, write the spec with this", and a yes in the same chat approves it.</li>
+  <li><strong>The spec travels with the code.</strong> <span class="tag designed">designed</span> An approved spec is committed as <code>specs/&lt;n&gt;.md</code> in the code's pull request.</li>
+  <li><strong>Two decisions per item,</strong> mine to set by label or in plain words: does it need a spec, and do I want to be part of it? Otherwise the triager decides, and it never overrules me.</li>
+  <li><strong>Authoring a loop from blank,</strong> by describing it. And the loops sketched earlier: the to-do vault, a writing desk, an inbox, a release lane, a dependency updater.</li>
+  <li><strong>Installing a bundle from the chat,</strong> from a repository, pinned to the commit shown, after a summary of every script it would run.</li>
+</ul>
+
+<h3>Planning, proactivity, and more ways in</h3>
+<div class="tbl"><table>
+<tr><th>Direction</th><th>The idea</th></tr>
+<tr><td>A plan the core keeps</td><td>Steps with states that survive a new session and that I can see and change; tasks that name the tasks they wait for, started by the core with the earlier reports handed over.</td></tr>
+<tr><td>Told to do something <em>when</em></td><td>Built-in watches the daemon can set up from what I say: a page changed, a release came out, the weather turned. Free until something changes, and added only on my yes.</td></tr>
+<tr><td>Operational facts</td><td>A small durable place for things like "last pulled the vault at 14:02", so it can keep promises such as "pull if it is over an hour old".</td></tr>
+<tr><td>Messaging apps</td><td>Telegram first, then others, as adapters on one channel interface. Only my verified account may write.</td></tr>
+<tr><td>The telephone</td><td>A number I can call. Nothing that needs my typed word is approved by voice.</td></tr>
+<tr><td>What the phone knows</td><td>Location first: "as much about what is never sent as about what is".</td></tr>
+<tr><td>Updates through the chat</td><td>Ask whether there is one, be told when there is, tell it to install. The catch: an updater started from inside would be killed by its own first step.</td></tr>
+<tr><td>A daemon per person</td><td>One instance each for a household, the core unchanged, with a page that needs no terminal.</td></tr>
+<tr><td>It improves itself</td><td>It notices an annoyance, files an issue in its own repository, a task opens a pull request, I approve from the phone, the release installs itself. Every piece of that exists separately today.</td></tr>
+</table></div>
+
+<p>That last row is where this is heading. daemon is already a program that can read its own tools, its own costs, its own memory and its own process table, and that runs a software factory. Pointing the factory at its own repository is not a new feature. It is a project and a round.</p>
+</section>
+
+<section id="end">
+<p class="part">In closing</p>
+<h2>Why the layering was the point</h2>
+<p>The features in this piece are fun, and I use them every day. But the thing I would keep if I had to start again is not any of them. It is the shape: a small program with no model in it that owns the truth; sessions that act only through a table of tools; and everything about the work in files I can read.</p>
+<p>That shape is why a personal assistant could grow a software factory in a day without being rewritten. It is why the daemon can answer questions about itself, and be handed new abilities one row at a time. It is why I could delete ten thousand lines in an afternoon and keep going. And it is why the list above reads like a set of combinations rather than a set of rewrites.</p>
+<p>Ten days in, the most telling exchange is still the shortest. A release candidate was cut but not installed, and the message ended with "say the word". I typed: <em>word</em>.</p>
+</section>
+
+<footer>
+  <p>daemon is a personal project. It runs on my own machine under my own Claude login, and it is not a product or a hosted service. Screenshots show the real chat page running against sample data. Almost all of the code, and a first draft of this article, were written by Claude from the project's design documents, issues and working sessions.</p>
+</footer>
+</main>
+
+<script>
+(function () {
+  var SPRITES = [{"name":"Bolt","about":"A small blue robot who looks left and right while its light pulses.","palette":{"k":"#16233f","b":"#4f7df0","d":"#3559c0","h":"#9db8ff","n":"#101a33","c":"#7ef0e0","w":"#ffffff","m":"#8a94ab","r":"#e2574c","y":"#ffd84a"},"frames":[[".........krrrrk.........",".........krrrrk.........","..........kmmk..........","..........kmmk..........","...kkkkkkkkmmkkkkkkkk...","..kbbbbbbbbbbbbbbbbbbk..","..kbhhhhhhbbbbbbbbbbbk..",".kkbbbbbbbbbbbbbbbbbbkk.","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnnwccnnnnwccnnbbmmk","kmmbbnncccnnnncccnnbbmmk","kmmbbnncccnnnncccnnbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk",".kkbbnnnnnccccnnnnnbbkk.","..kddddddddddddddddddk..","..kddddddddddddddddddk..","...kkkbbbbbbbbbbbbkkk...",".....kbbbbrrrrbbbbk.....",".....kbbbbrrrrbbbbk.....",".....kddddddddddddk.....",".....kddddddddddddk.....","......kmmmkkkkmmmk......","......kmmmk..kmmmk......",".......kkk....kkk......."],[".........krrrrk.........",".........krrrrk.........","..........kmmk..........","..........kmmk..........","...kkkkkkkkmmkkkkkkkk...","..kbbbbbbbbbbbbbbbbbbk..","..kbhhhhhhbbbbbbbbbbbk..",".kkbbbbbbbbbbbbbbbbbbkk.","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnwccnnnnwccnnnbbmmk","kmmbbncccnnnncccnnnbbmmk","kmmbbncccnnnncccnnnbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk",".kkbbnnnnnccccnnnnnbbkk.","..kddddddddddddddddddk..","..kddddddddddddddddddk..","...kkkbbbbbbbbbbbbkkk...",".....kbbbbrrrrbbbbk.....",".....kbbbbrrrrbbbbk.....",".....kddddddddddddk.....",".....kddddddddddddk.....","......kmmmkkkkmmmk......","......kmmmk..kmmmk......",".......kkk....kkk......."],[".........krrrrk.........",".........krrrrk.........","..........kmmk..........","..........kmmk..........","...kkkkkkkkmmkkkkkkkk...","..kbbbbbbbbbbbbbbbbbbk..","..kbhhhhhhbbbbbbbbbbbk..",".kkbbbbbbbbbbbbbbbbbbkk.","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnnnwccnnnnwccnbbmmk","kmmbbnnncccnnnncccnbbmmk","kmmbbnnncccnnnncccnbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk",".kkbbnnnnnccccnnnnnbbkk.","..kddddddddddddddddddk..","..kddddddddddddddddddk..","...kkkbbbbbbbbbbbbkkk...",".....kbbbbrrrrbbbbk.....",".....kbbbbrrrrbbbbk.....",".....kddddddddddddk.....",".....kddddddddddddk.....","......kmmmkkkkmmmk......","......kmmmk..kmmmk......",".......kkk....kkk......."],[".........kyyyyk.........",".........kyyyyk.........","..........kmmk..........","..........kmmk..........","...kkkkkkkkmmkkkkkkkk...","..kbbbbbbbbbbbbbbbbbbk..","..kbhhhhhhbbbbbbbbbbbk..",".kkbbbbbbbbbbbbbbbbbbkk.","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnnwccnnnnwccnnbbmmk","kmmbbnncccnnnncccnnbbmmk","kmmbbnncccnnnncccnnbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk",".kkbbnnnnnccccnnnnnbbkk.","..kddddddddddddddddddk..","..kddddddddddddddddddk..","...kkkbbbbbbbbbbbbkkk...",".....kbbbbyyyybbbbk.....",".....kbbbbyyyybbbbk.....",".....kddddddddddddk.....",".....kddddddddddddk.....","......kmmmkkkkmmmk......","......kmmmk..kmmmk......",".......kkk....kkk......."],[".........kyyyyk.........",".........kyyyyk.........","..........kmmk..........","..........kmmk..........","...kkkkkkkkmmkkkkkkkk...","..kbbbbbbbbbbbbbbbbbbk..","..kbhhhhhhbbbbbbbbbbbk..",".kkbbbbbbbbbbbbbbbbbbkk.","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnwccnnnnwccnnnbbmmk","kmmbbncccnnnncccnnnbbmmk","kmmbbncccnnnncccnnnbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk",".kkbbnnnnnccccnnnnnbbkk.","..kddddddddddddddddddk..","..kddddddddddddddddddk..","...kkkbbbbbbbbbbbbkkk...",".....kbbbbyyyybbbbk.....",".....kbbbbyyyybbbbk.....",".....kddddddddddddk.....",".....kddddddddddddk.....","......kmmmkkkkmmmk......","......kmmmk..kmmmk......",".......kkk....kkk......."],[".........kyyyyk.........",".........kyyyyk.........","..........kmmk..........","..........kmmk..........","...kkkkkkkkmmkkkkkkkk...","..kbbbbbbbbbbbbbbbbbbk..","..kbhhhhhhbbbbbbbbbbbk..",".kkbbbbbbbbbbbbbbbbbbkk.","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnnnwccnnnnwccnbbmmk","kmmbbnnncccnnnncccnbbmmk","kmmbbnnncccnnnncccnbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk",".kkbbnnnnnccccnnnnnbbkk.","..kddddddddddddddddddk..","..kddddddddddddddddddk..","...kkkbbbbbbbbbbbbkkk...",".....kbbbbyyyybbbbk.....",".....kbbbbyyyybbbbk.....",".....kddddddddddddk.....",".....kddddddddddddk.....","......kmmmkkkkmmmk......","......kmmmk..kmmmk......",".......kkk....kkk......."],[".........kyyyyk.........",".........kyyyyk.........","..........kmmk.......kk.","..........kmmk......kmmk","...kkkkkkkkmmkkkkkkkkmmk","..kbbbbbbbbbbbbbbbbbbmmk","..kbhhhhhhbbbbbbbbbbbmmk",".kkbbbbbbbbbbbbbbbbbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnnwccnnnnwccnnbbkk.","kmmbbnncccnnnncccnnbbk..","kmmbbnncccnnnncccnnbbk..","kmmbbnnnnnnnnnnnnnnbbk..",".kkbbnnnnnccccnnnnnbbk..","..kddddddddddddddddddk..","..kddddddddddddddddddk..","...kkkbbbbbbbbbbbbkkk...",".....kbbbbyyyybbbbk.....",".....kbbbbyyyybbbbk.....",".....kddddddddddddk.....",".....kddddddddddddk.....","......kmmmkkkkmmmk......","......kmmmk..kmmmk......",".......kkk....kkk......."],[".........kyyyyk.........","..........kmmk..........","..........kmmk..........","...kkkkkkkkmmkkkkkkkk...","..kbbbbbbbbbbbbbbbbbbk..","..kbhhhhhhbbbbbbbbbbbk..",".kkbbbbbbbbbbbbbbbbbbkk.","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnnwccnnnnwccnnbbmmk","kmmbbnncccnnnncccnnbbmmk","kmmbbnncccnnnncccnnbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk",".kkbbnnnnnccccnnnnnbbkk.","..kddddddddddddddddddk..","..kddddddddddddddddddk..","...kkkbbbbbbbbbbbbkkk...",".....kbbbbyyyybbbbk.....",".....kbbbbyyyybbbbk.....",".....kddddddddddddk.....",".....kddddddddddddk.....","......kmmmkkkkmmmk......","......kmmmk..kmmmk......",".......kkk....kkk.......","........................"],[".........krrrrk.........",".........krrrrk.........","..........kmmk..........","..........kmmk..........","...kkkkkkkkmmkkkkkkkk...","..kbbbbbbbbbbbbbbbbbbk..","..kbhhhhhhbbbbbbbbbbbk..",".kkbbbbbbbbbbbbbbbbbbkk.","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnncccnnnncccnnbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk",".kkbbnnnnnccccnnnnnbbkk.","..kddddddddddddddddddk..","..kddddddddddddddddddk..","...kkkbbbbbbbbbbbbkkk...",".....kbbbbrrrrbbbbk.....",".....kbbbbrrrrbbbbk.....",".....kddddddddddddk.....",".....kddddddddddddk.....","......kmmmkkkkmmmk......","......kmmmk..kmmmk......",".......kkk....kkk......."],[".........kyyyyk.........","..........kmmk.......kk.","..........kmmk......kmmk","...kkkkkkkkmmkkkkkkkkmmk","..kbbbbbbbbbbbbbbbbbbmmk","..kbhhhhhhbbbbbbbbbbbmmk",".kkbbbbbbbbbbbbbbbbbbmmk","kmmbbnnnnnnnnnnnnnnbbmmk","kmmbbnncccnnnncccnnbbkk.","kmmbbnncncnnnncncnnbbk..","kmmbbnnnnnnnnnnnnnnbbk..","kmmbbnnnnnnnnnnnnnnbbk..",".kkbbnnnnnccccnnnnnbbk..","..kddddddddddddddddddk..","..kddddddddddddddddddk..","...kkkbbbbbbbbbbbbkkk...",".....kbbbbyyyybbbbk.....",".....kbbbbyyyybbbbk.....",".....kddddddddddddk.....",".....kddddddddddddk.....","......kmmmkkkkmmmk......","......kmmmk..kmmmk......",".......kkk....kkk.......","........................"]],"animations":{"idle":[[3,200],[0,150],[1,600],[0,150],[2,600],[3,200]],"working":[[4,260],[3,120],[5,260],[0,120]],"asking":[[6,250],[3,180],[6,250],[3,180],[6,450]],"arrived":[[7,140],[3,90],[7,110]],"asleep":[[8,1800],[8,1200]],"happy":[[9,170],[3,110],[9,170],[3,110]]}},{"name":"Mochi","about":"A round orange cat who blinks slowly and flicks an ear.","palette":{"k":"#5a2d12","o":"#f29a3c","s":"#d67a24","l":"#ffc373","w":"#fff4e0","e":"#2a1a12","p":"#f58fa0"},"frames":[["........................","...k................k...","..ksk..............ksk..","..kssk............kssk..","..ksssk...kkkk...ksssk..","..ksspokkkooookkkopssk..","..ksopooooooooooooposk..","..kooooooooooooooooook..","...kolllooooooooooook...","..kolloooooooooooooook..","..kooooooooooooooooook..",".kooooweeooooooweeooook.",".kooooeeeooooooeeeooook.",".kooooeeeooooooeeeooook.",".koooooooowwwwooooooook.",".ksoooooowwppwwoooooosk.",".ksooooowwweewwwooooosk.","..ksoooowwewwewwoooosk..","..kssoooowwwwwwoooossk..","...ksssooowwwwooosssk...","....ksssssoooosssssk....",".....kwwwsssssswwwk.....","......kkkksssskkkk......","..........kkkk.........."],["........................","...k................k...","..ksk..............ksk..","..kssk............kssk..","..ksssk...kkkk...ksssk..","..ksspokkkooookkkopssk..","..ksopooooooooooooposk..","..kooooooooooooooooook..","...kolllooooooooooook...","..kolloooooooooooooook..","..kooooooooooooooooook..",".kooooooooooooooooooook.",".kooooeeeooooooeeeooook.",".kooooeeeooooooeeeooook.",".koooooooowwwwooooooook.",".ksoooooowwppwwoooooosk.",".ksooooowwweewwwooooosk.","..ksoooowwewwewwoooosk..","..kssoooowwwwwwoooossk..","...ksssooowwwwooosssk...","....ksssssoooosssssk....",".....kwwwsssssswwwk.....","......kkkksssskkkk......","..........kkkk.........."],["........................","...k................k...","..ksk..............ksk..","..kssk............kssk..","..ksssk...kkkk...ksssk..","..ksspokkkooookkkopssk..","..ksopooooooooooooposk..","..kooooooooooooooooook..","...kolllooooooooooook...","..kolloooooooooooooook..","..kooooooooooooooooook..",".kooooooooooooooooooook.",".kooooooooooooooooooook.",".kooooeeeooooooeeeooook.",".koooooooowwwwooooooook.",".ksoooooowwppwwoooooosk.",".ksooooowwweewwwooooosk.","..ksoooowwewwewwoooosk..","..kssoooowwwwwwoooossk..","...ksssooowwwwooosssk...","....ksssssoooosssssk....",".....kwwwsssssswwwk.....","......kkkksssskkkk......","..........kkkk.........."],["...k....................","..ksk...............k...","..kssk.............ksk..","..ksssk...........kssk..","..ksspsk..kkkk...ksssk..","..ksspookkooookkkopssk..","..ksooooooooooooooposk..","...kkooooooooooooooook..","...kolllooooooooooook...","..kolloooooooooooooook..","..kooooooooooooooooook..",".kooooweeooooooweeooook.",".kooooeeeooooooeeeooook.",".kooooeeeooooooeeeooook.",".koooooooowwwwooooooook.",".ksoooooowwppwwoooooosk.",".ksooooowwweewwwooooosk.","..ksoooowwewwewwoooosk..","..kssoooowwwwwwoooossk..","...ksssooowwwwooosssk...","....ksssssoooosssssk....",".....kwwwsssssswwwk.....","......kkkksssskkkk......","..........kkkk.........."],["........................","...k................k...","..ksk..............ksk..","..kssk............kssk..","..ksssk...kkkk...ksssk..","..ksspokkkooookkkopssk..","..ksopooooooooooooposk..","..kooooooooooooooooook..","...kolllooooooooooook...","..kolloooooooooooooook..","..kooooooooooooooooook..",".koooweeooooooweeoooook.",".koooeeeooooooeeeoooook.",".koooeeeooooooeeeoooook.",".koooooooowwwwooooooook.",".ksoooooowwppwwoooooosk.",".ksooooowwweewwwooooosk.","..ksoooowwewwewwoooosk..","..kssoooowwwwwwoooossk..","...ksssooowwwwooosssk...","....ksssssoooosssssk....",".....kwwwsssssswwwk.....","......kkkksssskkkk......","..........kkkk.........."],["........................","...k................k...","..ksk..............ksk..","..kssk............kssk..","..ksssk...kkkk...ksssk..","..ksspokkkooookkkopssk..","..ksopooooooooooooposk..","..kooooooooooooooooook..","...kolllooooooooooook...","..kolloooooooooooooook..","..kooooooooooooooooook..",".koooooweeooooooweeoook.",".koooooeeeooooooeeeoook.",".koooooeeeooooooeeeoook.",".koooooooowwwwooooooook.",".ksoooooowwppwwoooooosk.",".ksooooowwweewwwooooosk.","..ksoooowwewwewwoooosk..","..kssoooowwwwwwoooossk..","...ksssooowwwwooosssk...","....ksssssoooosssssk....",".....kwwwsssssswwwk.....","......kkkksssskkkk......","..........kkkk.........."],["........................","...k................k...","..ksk..............ksk..","..kssk............kssk..","..ksssk...kkkk...ksssk..","..ksspokkkooookkkopssk..","..ksopooooooooooooposk..","..kooooooooooooooooook..","...kolllooooooooooookkk.","..kolloooooooooooooowwwk","..kooooooooooooooooowwwk",".kooooweeooooooweeoowwwk",".kooooeeeooooooeeeooook.",".kooooeeeooooooeeeooook.",".koooooooowwwwooooooook.",".ksoooooowwppwwoooooosk.",".ksooooowwweewwwooooosk.","..ksoooowwewwewwoooosk..","..kssoooowwwwwwoooossk..","...ksssooowwwwooosssk...","....ksssssoooosssssk....",".....kwwwsssssswwwk.....","......kkkksssskkkk......","..........kkkk.........."],["..ksk...............k...","..kssk.............ksk..","..ksssk...........kssk..","..ksspsk..kkkk...ksssk..","..ksspookkooookkkopssk..","..ksooooooooooooooposk..","...kkooooooooooooooook..","...kolllooooooooooook...","..kolloooooooooooooook..","..kooooooooooooooooook..",".kooooweeooooooweeooook.",".kooooeeeooooooeeeooook.",".kooooeeeooooooeeeooook.",".koooooooowwwwooooooook.",".ksoooooowwppwwoooooosk.",".ksooooowwweewwwooooosk.","..ksoooowwewwewwoooosk..","..kssoooowwwwwwoooossk..","...ksssooowwwwooosssk...","....ksssssoooosssssk....",".....kwwwsssssswwwk.....","......kkkksssskkkk......","..........kkkk..........","........................"],["........................","........................","...k................k...","..ksk..............ksk..","..kssk............kssk..","..ksssk...kkkk...ksssk..","..ksspokkkooookkkopssk..","..ksopooooooooooooposk..","..kooooooooooooooooook..","...kolllooooooooooook...","..kolloooooooooooooook..","..kooooooooooooooooook..",".kooooooooooooooooooook.",".kooooooooooooooooooook.",".kooooeeeooooooeeeooook.",".koooooooowwwwooooooook.",".ksoooooowwppwwoooooosk.",".ksooooowwweewwwooooosk.","..ksoooowwewwewwoooosk..","..kssoooowwwwwwoooossk..","...ksssooowwwwooosssk...","....ksssssoooosssssk....",".....kwwwsssssswwwk.....","..........kkkk.........."],["...k................k...","..ksk..............ksk..","..kssk............kssk..","..ksssk...kkkk...ksssk..","..ksspokkkooookkkopssk..","..ksopooooooooooooposk..","..kooooooooooooooooook..","...kolllooooooooooook...","..kolloooooooooooooook..","..kooooooooooooooooook..",".kooooooooooooooooooook.",".kooooeeeooooooeeeooook.",".kooooeoeooooooeoeooook.",".koooooooowwwwooooooook.",".ksoooooowwppwwoooooosk.",".ksooooowwweewwwooooosk.","..ksoooowwewwewwoooosk..","..kssoooowwwwwwoooossk..","...ksssooowwwwooosssk...","....ksssssoooosssssk....",".....kwwwsssssswwwk.....","......kkkksssskkkk......","..........kkkk..........","........................"]],"animations":{"idle":[[1,90],[2,140],[1,90],[0,500],[3,120],[0,120],[3,120]],"working":[[4,350],[0,120],[5,350],[0,120]],"asking":[[6,220],[0,160],[6,220],[0,160],[6,400]],"arrived":[[7,150],[0,90],[7,110]],"asleep":[[2,1400],[8,1400]],"happy":[[9,170],[2,110],[9,170],[2,110]]}},{"name":"Sprout","about":"A seedling in a clay pot whose leaves sway as it blinks.","palette":{"k":"#3a2418","t":"#5d9c3a","g":"#7cc74e","f":"#b6e886","u":"#d9895a","q":"#c56f43","v":"#a55632","e":"#2a1a12","x":"#f2a08c"},"frames":[["....................","............kkkkk...","....kkkk...kgggggk..","...kggggk.kggfffggk.","..kgfffggkkgggggggk.",".kggggggggkgggggggk.","..kggggggttkgggggk..","...kggggkttkkkkkk...","....kkkkkttk........","........kttk........","........kttk........","...kkkkkkttkkkkkk...","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","...kqvvvvvvvvvvqk...","...kqqqqqqqqqqqqk...","...kqqeeqqqqeeqqk...","...kqqeeqqqqeeqqk...","...kqxqqqeeqqqxqk...","...kvvvvvvvvvvvvk...","...kvvvvvvvvvvvvk...","....kkkkkkkkkkkk....","...................."],["....................","...........kkkkk....","...kkkk...kgggggk...","..kggggk.kggfffggk..",".kgfffggkkgggggggk..","kggggggggkgggggggk..",".kggggggkttgggggk...","..kggggkkttkkkkk....","...kkkk.kttk........","........kttk........","........kttk........","...kkkkkkttkkkkkk...","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","...kqvvvvvvvvvvqk...","...kqqqqqqqqqqqqk...","...kqqeeqqqqeeqqk...","...kqqeeqqqqeeqqk...","...kqxqqqeeqqqxqk...","...kvvvvvvvvvvvvk...","...kvvvvvvvvvvvvk...","....kkkkkkkkkkkk....","...................."],["....................",".............kkkkk..",".....kkkk...kgggggk.","....kggggk.kggfffggk","...kgfffggkkgggggggk","..kggggggggkgggggggk","...kggggggtkkgggggk.","....kggggttk.kkkkk..",".....kkkkttk........","........kttk........","........kttk........","...kkkkkkttkkkkkk...","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","...kqvvvvvvvvvvqk...","...kqqqqqqqqqqqqk...","...kqqeeqqqqeeqqk...","...kqqeeqqqqeeqqk...","...kqxqqqeeqqqxqk...","...kvvvvvvvvvvvvk...","...kvvvvvvvvvvvvk...","....kkkkkkkkkkkk....","...................."],["....................","............kkkkk...","....kkkk...kgggggk..","...kggggk.kggfffggk.","..kgfffggkkgggggggk.",".kggggggggkgggggggk.","..kggggggttkgggggk..","...kggggkttkkkkkk...","....kkkkkttk........","........kttk........","........kttk........","...kkkkkkttkkkkkk...","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","...kqvvvvvvvvvvqk...","...kqqqqqqqqqqqqk...","...kqqqqqqqqqqqqk...","...kqqeeqqqqeeqqk...","...kqxqqqeeqqqxqk...","...kvvvvvvvvvvvvk...","...kvvvvvvvvvvvvk...","....kkkkkkkkkkkk....","...................."],["....................","...........kkkkk....","...kkkk...kgggggk...","..kggggk.kggfffggk..",".kgfffggkkgggggggk..","kggggggggkgggggggk..",".kggggggkttgggggk...","..kggggkkttkkkkk....","...kkkk.kttk........","........kttk........","........kttk........","...kkkkkkttkkkkkk...","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","...kqvvvvvvvvvvqk...","...kqqeeqqqqeeqqk...","...kqqeeqqqqeeqqk...","...kqqqqqqqqqqqqk...","...kqxqqqeeqqqxqk...","...kvvvvvvvvvvvvk...","...kvvvvvvvvvvvvk...","....kkkkkkkkkkkk....","...................."],["....................",".............kkkkk..",".....kkkk...kgggggk.","....kggggk.kggfffggk","...kgfffggkkgggggggk","..kggggggggkgggggggk","...kggggggtkkgggggk.","....kggggttk.kkkkk..",".....kkkkttk........","........kttk........","........kttk........","...kkkkkkttkkkkkk...","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","...kqvvvvvvvvvvqk...","...kqqeeqqqqeeqqk...","...kqqeeqqqqeeqqk...","...kqqqqqqqqqqqqk...","...kqxqqqeeqqqxqk...","...kvvvvvvvvvvvvk...","...kvvvvvvvvvvvvk...","....kkkkkkkkkkkk....","...................."],["............kkkkk...","....kkkk...kgggggk..","...kggggk.kggfffggk.","..kgfffggkkgggggggk.",".kggggggggkgggggggk.","..kggggggttkgggggk..","...kggggkttkkkkkk...","....kkkkkttk........","........kttk........","........kttk........","...kkkkkkttkkkkkk...","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","...kqvvvvvvvvvvqk...","...kqqeeqqqqeeqqk...","...kqqeeqqqqeeqqk...","...kqqqqqqqqqqqqk...","...kqxqqqeeqqqxqk...","...kvvvvvvvvvvvvk...","...kvvvvvvvvvvvvk...","....kkkkkkkkkkkk....","....................","...................."],["....................","....................","....................","............kkkkk...","....kkkk...kgggggk..","...kggggk.kggfffggk.","..kgfffggkkgggggggk.",".kggggggggkgggggggk.","..kggggggttkgggggk..","...kggggkttkkkkkk...","....kkkkkttk........","...kkkkkkttkkkkkk...","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","...kqvvvvvvvvvvqk...","...kqqqqqqqqqqqqk...","...kqqqqqqqqqqqqk...","...kqqeeqqqqeeqqk...","...kqxqqqeeqqqxqk...","...kvvvvvvvvvvvvk...","...kvvvvvvvvvvvvk...","....kkkkkkkkkkkk....","...................."],["............kkkkk...","....kkkk...kgggggk..","...kggggk.kggfffggk.","..kgfffggkkgggggggk.",".kggggggggkgggggggk.","..kggggggttkgggggk..","...kggggkttkkkkkk...","....kkkkkttk........","........kttk........","........kttk........","...kkkkkkttkkkkkk...","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","..kuuuuuuuuuuuuuuk..","...kqvvvvvvvvvvqk...","...kqqqqqqqqqqqqk...","...kqqeeqqqqeeqqk...","...kqqqqeqqeqqqqk...","...kqxqqqeeqqqxqk...","...kvvvvvvvvvvvvk...","...kvvvvvvvvvvvvk...","....kkkkkkkkkkkk....","....................","...................."]],"animations":{"idle":[[1,350],[0,200],[2,350],[0,300],[3,130]],"working":[[4,300],[5,300]],"asking":[[6,200],[4,200],[6,200],[5,200],[6,350]],"arrived":[[6,150],[0,90],[6,110]],"asleep":[[7,2000],[7,1000]],"happy":[[8,170],[3,110],[8,170],[3,110]]}}];
+  var LABEL = { idle: "Idle", working: "Working", asking: "Needs you", arrived: "New message", asleep: "Asleep", happy: "Happy" };
+  var WHEN = {
+    idle: "played every now and then, while nothing happens",
+    working: "played in a loop, while the daemon is working on a reply",
+    asking: "played every so often, while something waits for your answer",
+    arrived: "played once, when a message arrives",
+    asleep: "played in a loop, when the daemon cannot be reached or all has been quiet",
+    happy: "played once, when a reaction is given"
+  };
+  var canvas = document.getElementById("sprite");
+  if (!canvas || !canvas.getContext) return;
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var now = SPRITES[0], mode = "idle", timer = null;
+
+  function paint(c, art, f) {
+    var rows = art.frames[f] || art.frames[0], n = rows.length;
+    c.width = rows[0].length; c.height = n;
+    var g = c.getContext("2d");
+    g.clearRect(0, 0, c.width, c.height);
+    for (var y = 0; y < n; y++) for (var x = 0; x < rows[y].length; x++) {
+      var col = art.palette[rows[y][x]];
+      if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+    }
+  }
+  function run(steps, then) {
+    var i = 0;
+    (function step() {
+      if (i >= steps.length) return then();
+      paint(canvas, now, steps[i][0]);
+      timer = setTimeout(step, steps[i++][1]);
+    })();
+  }
+  function cycle(first) {
+    clearTimeout(timer);
+    var steps = now.animations[mode] || now.animations.idle;
+    if (still) return paint(canvas, now, mode === "asleep" ? steps[0][0] : 0);
+    var again = function () { cycle(false); };
+    if (mode === "working" || mode === "asleep") return run(steps, again);
+    paint(canvas, now, 0);
+    timer = setTimeout(function () { run(steps, again); }, first ? 250 : mode === "idle" ? 1800 + Math.random() * 1800 : 1400);
+  }
+  function once(name, times) {
+    clearTimeout(timer);
+    var steps = [];
+    for (var k = 0; k < times; k++) steps = steps.concat(now.animations[name]);
+    if (still) return;
+    run(steps, function () { cycle(false); });
+  }
+  var modes = document.getElementById("sprite-modes"), what = document.getElementById("sprite-what"), name = document.getElementById("sprite-name");
+  function say() {
+    name.textContent = now.name;
+    what.textContent = mode === "idle" ? now.about : LABEL[mode] + ": " + WHEN[mode] + ".";
+    Array.prototype.forEach.call(modes.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.mode === mode)); });
+  }
+  Object.keys(LABEL).forEach(function (m) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = LABEL[m]; b.dataset.mode = m;
+    b.addEventListener("click", function () { mode = m; say(); cycle(true); });
+    modes.appendChild(b);
+  });
+  var pick = document.getElementById("sprite-pick");
+  SPRITES.forEach(function (s) {
+    var b = document.createElement("button"), c = document.createElement("canvas");
+    b.type = "button"; b.setAttribute("aria-label", s.name);
+    paint(c, s, 0); b.appendChild(c);
+    b.addEventListener("click", function () { now = s; say(); cycle(true); });
+    pick.appendChild(b);
+  });
+  var mine = document.getElementById("sprite-mine");
+  Array.prototype.forEach.call(document.getElementById("sprite-react").children, function (b) {
+    b.addEventListener("click", function () {
+      mine.textContent = b.textContent; mine.hidden = false;
+      mode = "idle"; say();
+      what.textContent = "Happy: played when a reaction is given.";
+      once("happy", 3);
+    });
+  });
+  say(); cycle(true);
+})();
+</script>
+</body>
+</html>
