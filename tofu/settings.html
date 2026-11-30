@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tofu · Settings</title>
+<script>try{var t=localStorage.getItem("tofu-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="./icon-mk73r0nx.svg" type="image/svg+xml">
+
+
+
+<link rel="stylesheet" crossorigin href="./chunk-pbpn8cqm.css"><script type="module" crossorigin src="./chunk-wtza1vkk.js"></script></head>
+<body>
+<tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
+  <a slot="nav" href="./">Components</a>
+  <a slot="nav" href="notes">Notes</a>
+  <a slot="nav" href="files">Files</a>
+  <a slot="nav" href="settings">Settings</a>
+  <button slot="actions" id="theme" class="t-btn icon quiet" type="button"></button>
+  <script slot="apps" type="application/json">
+    [
+      { "name": "Tofu", "href": "./", "icon": "icon.svg", "note": "This demo" },
+      { "name": "Photos", "href": "https://photos.example.net", "note": "Albums and backups" },
+      { "name": "Files", "href": "https://files.example.net" },
+      { "name": "Status", "href": "https://status.example.net" }
+    ]
+  </script>
+
+  <main class="t-page">
+    <header class="t-page-head">
+      <h1 class="t-page-title">Settings</h1>
+      <p class="t-page-sub">A whole settings page, the way every app's should look. Appearance works; the rest is for show.</p>
+    </header>
+
+    <section class="t-group">
+      <h2 class="t-group-title">Account</h2>
+      <div class="t-group-body">
+        <div class="t-row">
+          <span class="t-avatar large">AL</span>
+          <span class="t-row-main"><span>Ada Lovelace</span><small class="t-row-sub">ada@example.com</small></span>
+        </div>
+        <div class="t-row">
+          <span class="t-row-main">Server</span>
+          <span class="t-row-value">home.example.net</span>
+        </div>
+      </div>
+      <p class="t-group-foot">Your account is managed where you sign in, not here.</p>
+    </section>
+
+    <section class="t-group">
+      <h2 class="t-group-title">Appearance</h2>
+      <div class="t-group-body">
+        <div class="t-row">
+          <span class="t-row-main">Theme</span>
+          <div class="t-seg small" role="group" aria-label="Theme" id="theme-seg">
+            <button type="button" data-theme-choice="system">System</button>
+            <button type="button" data-theme-choice="light">Light</button>
+            <button type="button" data-theme-choice="dark">Dark</button>
+          </div>
+        </div>
+        <div class="t-row">
+          <span class="t-row-main">Open on</span>
+          <select class="t-select" aria-label="Open on"><option>Inbox</option><option>Archive</option></select>
+        </div>
+      </div>
+    </section>
+
+    <section class="t-group">
+      <h2 class="t-group-title">Notifications</h2>
+      <div class="t-group-body">
+        <label class="t-row">
+          <span class="t-row-main"><span>Live updates</span><small class="t-row-sub">Pages change the moment another device does</small></span>
+          <input class="t-switch" type="checkbox" role="switch" checked>
+        </label>
+        <label class="t-row">
+          <span class="t-row-main">Sound</span>
+          <input class="t-switch" type="checkbox" role="switch">
+        </label>
+        <label class="t-row">
+          <span class="t-row-main"><span>Badge on the icon</span><small class="t-row-sub">Needs the app on your home screen</small></span>
+          <input class="t-switch" type="checkbox" role="switch" disabled>
+        </label>
+      </div>
+    </section>
+
+    <section class="t-group">
+      <h2 class="t-group-title">Profile</h2>
+      <form class="t-card" id="profile">
+        <div class="t-card-body t-stack">
+          <label class="t-field">
+            <span class="t-label">Display name</span>
+            <input class="t-input" name="name" value="Ada Lovelace" required>
+          </label>
+          <label class="t-field">
+            <span class="t-label">Short bio</span>
+            <textarea class="t-textarea" name="bio" placeholder="A line or two about you"></textarea>
+            <small class="t-hint">Shown next to what you share.</small>
+          </label>
+        </div>
+        <footer class="t-card-acts">
+          <span class="t-spacer"></span>
+          <button class="t-btn quiet" type="reset">Reset</button>
+          <button class="t-btn primary" id="save">Save</button>
+        </footer>
+      </form>
+    </section>
+
+    <section class="t-group">
+      <h2 class="t-group-title">Storage</h2>
+      <div class="t-group-body">
+        <div class="t-row"><span class="t-row-main">Items</span><span class="t-row-value">128</span></div>
+        <div class="t-row"><span class="t-row-main">Space used</span><span class="t-row-value">42 MB</span></div>
+        <button class="t-row" type="button" id="export">
+          <span class="t-row-icon"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="t-row-main">Export everything</span>
+          <span class="t-chev"></span>
+        </button>
+        <button class="t-row danger" type="button" id="wipe">Delete everything…</button>
+      </div>
+      <p class="t-group-foot">Deleting cannot be undone, and takes the archive with it.</p>
+    </section>
+
+    <section class="t-group">
+      <h2 class="t-group-title">About</h2>
+      <div class="t-group-body">
+        <div class="t-row"><span class="t-row-main">Version</span><span class="t-row-value">0.1.0</span></div>
+        <a class="t-row" href="https://github.com/jorgeper/tofu">
+          <span class="t-row-main">Source</span>
+          <span class="t-row-value">GitHub</span>
+          <span class="t-chev"></span>
+        </a>
+      </div>
+    </section>
+  </main>
+</tofu-shell>
+</body>
+</html>

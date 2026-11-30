@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tofu · Error pages</title>
+<script>try{var t=localStorage.getItem("tofu-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="./icon-mk73r0nx.svg" type="image/svg+xml">
+
+
+
+<link rel="stylesheet" crossorigin href="./chunk-pbpn8cqm.css"><script type="module" crossorigin src="./chunk-qttwa22b.js"></script></head>
+<body>
+<tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
+  <a slot="nav" href="./">Components</a>
+  <a slot="nav" href="notes">Notes</a>
+  <a slot="nav" href="files">Files</a>
+  <a slot="nav" href="settings">Settings</a>
+  <button slot="actions" id="theme" class="t-btn icon quiet" type="button"></button>
+  <script slot="apps" type="application/json">
+    [
+      { "name": "Tofu", "href": "./", "icon": "icon.svg", "note": "This demo" },
+      { "name": "Photos", "href": "https://photos.example.net", "note": "Albums and backups" },
+      { "name": "Files", "href": "https://files.example.net" },
+      { "name": "Status", "href": "https://status.example.net" }
+    ]
+  </script>
+
+  <main class="t-page">
+    <div class="t-cluster" style="justify-content: center">
+      <div class="t-seg" role="group" aria-label="Which page" id="kinds">
+        <button type="button" aria-pressed="true" data-kind="not-found">Not found</button>
+        <button type="button" aria-pressed="false" data-kind="error">Error</button>
+        <button type="button" aria-pressed="false" data-kind="offline">Offline</button>
+        <button type="button" aria-pressed="false" data-kind="denied">No access</button>
+      </div>
+    </div>
+      <div class="t-status-page" data-kind="not-found">
+        <div class="t-status-icon"><tofu-icon name="search" size="34"></tofu-icon></div>
+        <div class="t-status-code">404</div>
+        <h1 class="t-status-title">Nothing here</h1>
+        <p class="t-status-text">The page may have moved, or the link has a typo.</p>
+        <div class="t-cluster"><a class="t-btn primary" href="./">Go home</a><button class="t-btn" type="button" data-back>Back</button></div>
+      </div>
+      <div class="t-status-page" data-kind="error">
+        <div class="t-status-icon danger"><tofu-icon name="error" size="34"></tofu-icon></div>
+        <div class="t-status-code">500</div>
+        <h1 class="t-status-title">Something went wrong</h1>
+        <p class="t-status-text">The server hit a problem it did not expect. Trying again usually works.</p>
+        <div class="t-cluster"><button class="t-btn primary" type="button" data-retry>Try again</button><button class="t-btn" type="button" data-copy="Error 500 on /files at 2026-11-30 09:14">Copy the details</button></div>
+      </div>
+      <div class="t-status-page" data-kind="offline">
+        <div class="t-status-icon warn"><tofu-icon name="offline" size="34"></tofu-icon></div>
+        <h1 class="t-status-title">You’re offline</h1>
+        <p class="t-status-text">This page will catch up by itself when the connection is back.</p>
+        <div class="t-cluster"><button class="t-btn primary" type="button" data-retry>Try again</button></div>
+      </div>
+      <div class="t-status-page" data-kind="denied">
+        <div class="t-status-icon"><tofu-icon name="lock" size="34"></tofu-icon></div>
+        <div class="t-status-code">403</div>
+        <h1 class="t-status-title">You don’t have access</h1>
+        <p class="t-status-text">Ask whoever runs this app to let you in.</p>
+        <div class="t-cluster"><a class="t-btn primary" href="./">Go home</a></div>
+      </div>
+  </main>
+</tofu-shell>
+</body>
+</html>

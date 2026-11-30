@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tofu · Notes</title>
+<script>try{var t=localStorage.getItem("tofu-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="./icon-mk73r0nx.svg" type="image/svg+xml">
+
+
+
+<link rel="stylesheet" crossorigin href="./chunk-pbpn8cqm.css"><script type="module" crossorigin src="./chunk-8etcqvgf.js"></script></head>
+<body>
+<tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
+  <a slot="nav" href="./">Components</a>
+  <a slot="nav" href="notes">Notes</a>
+  <a slot="nav" href="files">Files</a>
+  <a slot="nav" href="settings">Settings</a>
+  <button slot="actions" id="theme" class="t-btn icon quiet" type="button"></button>
+  <script slot="apps" type="application/json">
+    [
+      { "name": "Tofu", "href": "./", "icon": "icon.svg", "note": "This demo" },
+      { "name": "Photos", "href": "https://photos.example.net", "note": "Albums and backups" },
+      { "name": "Files", "href": "https://files.example.net" },
+      { "name": "Status", "href": "https://status.example.net" }
+    ]
+  </script>
+
+  <main class="t-page">
+    <header class="t-page-head">
+      <h1 class="t-page-title">Notes</h1>
+      <p class="t-page-sub">A small app made only from tofu: add, find, pin, copy and delete notes. Nothing is saved.</p>
+    </header>
+
+    <div class="t-stack">
+      <form class="t-inline" id="add">
+        <input class="t-input" id="new" placeholder="Write a note…" aria-label="New note" autocomplete="off">
+        <button class="t-btn primary">Add</button>
+      </form>
+      <div class="t-inline">
+        <input class="t-input" id="search" type="search" placeholder="Search notes" aria-label="Search notes">
+        <div class="t-seg" role="group" aria-label="Show">
+          <button type="button" aria-pressed="true" data-show="all">All</button>
+          <button type="button" aria-pressed="false" data-show="pinned">Pinned</button>
+        </div>
+      </div>
+      <div class="t-stack" id="list" aria-label="Notes"></div>
+      <div class="t-more" id="more" hidden>
+        <button class="t-btn" type="button" id="more-btn">Load more</button>
+        <span class="t-range" id="more-range"></span>
+      </div>
+      <div class="t-empty" id="empty" hidden>
+        <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M27 12a15 15 0 1 1 0 30 15 15 0 0 1 0-30zM38 38l14 14" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <b>No notes match</b>
+        <span id="empty-why">Try other words, or show all notes.</span>
+      </div>
+    </div>
+  </main>
+</tofu-shell>
+</body>
+</html>

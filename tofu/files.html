@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tofu · Files</title>
+<script>try{var t=localStorage.getItem("tofu-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="./icon-mk73r0nx.svg" type="image/svg+xml">
+
+
+
+<link rel="stylesheet" crossorigin href="./chunk-pbpn8cqm.css"><script type="module" crossorigin src="./chunk-a31jxhnb.js"></script></head>
+<body>
+<tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
+  <a slot="nav" href="./">Components</a>
+  <a slot="nav" href="notes">Notes</a>
+  <a slot="nav" href="files">Files</a>
+  <a slot="nav" href="settings">Settings</a>
+  <button slot="actions" id="theme" class="t-btn icon quiet" type="button"></button>
+  <script slot="apps" type="application/json">
+    [
+      { "name": "Tofu", "href": "./", "icon": "icon.svg", "note": "This demo" },
+      { "name": "Photos", "href": "https://photos.example.net", "note": "Albums and backups" },
+      { "name": "Files", "href": "https://files.example.net" },
+      { "name": "Status", "href": "https://status.example.net" }
+    ]
+  </script>
+
+  <main class="t-page">
+    <header class="t-page-head">
+      <h1 class="t-page-title">Files</h1>
+      <p class="t-page-sub">A sample file list: choose several, upload, page through 47 files, and press a file's info button for its details. Nothing is saved.</p>
+    </header>
+
+    <div class="t-stack">
+      <div class="t-inline">
+        <input class="t-input" id="search" type="search" placeholder="Search files" aria-label="Search files">
+        <button class="t-btn primary" type="button" id="upload"><tofu-icon name="upload"></tofu-icon> Upload</button>
+      </div>
+      <div class="t-cluster">
+        <span class="t-range" id="range"></span>
+        <span class="t-spacer"></span>
+        <label class="t-check t-range"><input type="checkbox" id="all"> Choose all on this page</label>
+      </div>
+      <ul class="t-list" id="list" aria-label="Files"></ul>
+      <div class="t-empty" id="empty" hidden>
+        <tofu-icon name="search" size="44"></tofu-icon>
+        <b>No files match</b>
+        Try other words.
+      </div>
+      <div class="t-selbar" id="selbar" hidden>
+        <span id="chosen">1 selected</span>
+        <span class="t-spacer"></span>
+        <button class="t-btn small" type="button" id="download"><tofu-icon name="download"></tofu-icon> Download</button>
+        <button class="t-btn small danger" type="button" id="delete">Delete</button>
+      </div>
+      <nav class="t-pager" id="pager" aria-label="Pages"></nav>
+    </div>
+  </main>
+</tofu-shell>
+<dialog class="t-dialog" id="details" aria-labelledby="details-title">
+  <h2 class="t-dialog-title" id="details-title"></h2>
+  <div class="t-stack">
+    <dl class="t-details" id="details-list"></dl>
+    <div class="t-field">
+      <span class="t-label">Share link</span>
+      <div class="t-copy">
+        <input class="t-input t-copy-value" id="details-link" readonly aria-label="Share link">
+        <button class="t-btn icon small" type="button" data-copy aria-label="Copy"><tofu-icon name="copy"></tofu-icon></button>
+      </div>
+    </div>
+  </div>
+  <div class="t-dialog-acts"><button class="t-btn primary" type="button" id="details-close">Done</button></div>
+</dialog>
+</body>
+</html>

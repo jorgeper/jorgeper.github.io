@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tofu · Components</title>
+<script>try{var t=localStorage.getItem("tofu-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="./icon-mk73r0nx.svg" type="image/svg+xml">
+
+
+
+<link rel="stylesheet" crossorigin href="./chunk-pbpn8cqm.css"><script type="module" crossorigin src="./chunk-vn4mbpxt.js"></script></head>
+<body>
+<tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
+  <a slot="nav" href="./">Components</a>
+  <a slot="nav" href="notes">Notes</a>
+  <a slot="nav" href="files">Files</a>
+  <a slot="nav" href="settings">Settings</a>
+  <button slot="actions" id="theme" class="t-btn icon quiet" type="button"></button>
+  <script slot="apps" type="application/json">
+    [
+      { "name": "Tofu", "href": "./", "icon": "icon.svg", "note": "This demo" },
+      { "name": "Photos", "href": "https://photos.example.net", "note": "Albums and backups" },
+      { "name": "Files", "href": "https://files.example.net" },
+      { "name": "Status", "href": "https://status.example.net" }
+    ]
+  </script>
+
+  <main class="t-page">
+    <header class="t-page-head">
+      <h1 class="t-page-title">Components</h1>
+      <p class="t-page-sub">Everything in tofu, in every state. Open “Markup” under an example to copy it. The bar above is <code>&lt;tofu-shell&gt;</code>: press “Tofu” for the app switcher.</p>
+    </header>
+
+    <nav class="demo-toc t-cluster" aria-label="Sections">
+      <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
+      <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
+      <a href="#cards">Cards</a> <a href="#lists">Lists</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
+      <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
+      <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a>
+    </nav>
+
+    <section class="demo-section" id="colors">
+      <h2 class="t-section-title">Colours</h2>
+      <p>Tokens in <code>tokens.css</code>. Each has a light and a dark value; switch the theme in the bar to see both.</p>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section class="demo-section" id="type">
+      <h2 class="t-section-title">Type</h2>
+      <div class="ex"><div class="ex-live type-sample">
+        <h1 class="t-page-title">Page title</h1>
+        <p class="t-page-sub">Under a page title, a line saying what the page is for.</p>
+        <h2 class="t-section-title">Section title</h2>
+        <p>Body text is 17px. It has <a href="#type">links</a>, <code>inline code</code> and <kbd>⌘K</kbd> keys.</p>
+        <p class="t-muted">Muted text, for what matters less.</p>
+        <pre><code>const items = await fetch("/api/items");</code></pre>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="icons">
+      <h2 class="t-section-title">Icons</h2>
+      <p><code>&lt;tofu-icon name="delete"&gt;</code> takes the size and colour of the text around it; <code>size="24"</code> sets pixels. From script, <code>icon("delete")</code>. Press one to copy its markup.</p>
+      <div class="icon-grid" id="icon-grid"></div>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-btn primary" type="button"><tofu-icon name="upload"></tofu-icon> Upload</button>
+        <button class="t-btn" type="button"><tofu-icon name="share"></tofu-icon> Share</button>
+        <button class="t-btn icon quiet" type="button" aria-label="More"><tofu-icon name="more"></tofu-icon></button>
+        <span class="t-chip ok"><tofu-icon name="success"></tofu-icon> Healthy</span>
+        <tofu-icon name="warning" size="28" label="Warning" style="color: var(--t-warn)"></tofu-icon>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="buttons">
+      <h2 class="t-section-title">Buttons</h2>
+      <p>One primary button per view. Quiet ones for what is always there but seldom pressed.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-btn primary" type="button">Save</button>
+        <button class="t-btn" type="button">Cancel</button>
+        <button class="t-btn success" type="button">Done</button>
+        <button class="t-btn danger" type="button">Delete</button>
+        <button class="t-btn quiet" type="button">More</button>
+        <button class="t-btn quiet danger" type="button">Remove</button>
+      </div></div>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-btn small primary" type="button">Small</button>
+        <button class="t-btn small" type="button">Copy</button>
+        <button class="t-btn icon" type="button" aria-label="Add"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <button class="t-btn icon small quiet" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+        <button class="t-btn" type="button" disabled>Disabled</button>
+        <button class="t-btn primary" type="button" id="busy">Press me</button>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="seg">
+      <h2 class="t-section-title">Segmented control</h2>
+      <p>Two or three views of the same thing. The one shown is <code>aria-pressed="true"</code>, <code>aria-current="page"</code> or <code>.on</code>.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <div class="t-seg" role="group" aria-label="View">
+          <button type="button" aria-pressed="true">Inbox</button>
+          <button type="button" aria-pressed="false">Archive</button>
+        </div>
+        <div class="t-seg small" role="group" aria-label="Show">
+          <button type="button" aria-pressed="false">Raw</button>
+          <button type="button" aria-pressed="true">Preview</button>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="fields">
+      <h2 class="t-section-title">Text fields</h2>
+      <p>A field shows it is wrong only once the person has had a go at it.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <label class="t-field">
+          <span class="t-label">Name</span>
+          <input class="t-input" placeholder="What to call it">
+        </label>
+        <label class="t-field">
+          <span class="t-label">Email</span>
+          <input class="t-input" type="email" required placeholder="you@example.com">
+          <small class="t-hint">Type something that is not an email and leave the field.</small>
+        </label>
+        <label class="t-field bad">
+          <span class="t-label">Port</span>
+          <input class="t-input" value="99999">
+          <small class="t-hint">A port is a number up to 65535.</small>
+        </label>
+        <label class="t-field">
+          <span class="t-label">Kind</span>
+          <select class="t-select"><option>Text</option><option>Markdown</option><option>Code</option></select>
+        </label>
+        <label class="t-field">
+          <span class="t-label">Note</span>
+          <textarea class="t-textarea" placeholder="Several lines"></textarea>
+        </label>
+        <div class="t-field">
+          <span class="t-label">Password</span>
+          <div class="t-inline">
+            <input class="t-input" type="password" value="correct horse" aria-label="Password">
+            <button class="t-btn icon quiet" type="button" data-reveal aria-label="Show"><tofu-icon name="eye"></tofu-icon></button>
+          </div>
+        </div>
+        <input class="t-input" type="search" placeholder="Search" aria-label="Search">
+        <form class="t-inline" onsubmit="return false">
+          <input class="t-input" placeholder="Paste a link" aria-label="Link">
+          <button class="t-btn primary">Add</button>
+        </form>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="switches">
+      <h2 class="t-section-title">Switches and choices</h2>
+      <div class="ex"><div class="ex-live t-stack">
+        <div class="t-cluster">
+          <input class="t-switch" type="checkbox" role="switch" checked aria-label="On">
+          <input class="t-switch" type="checkbox" role="switch" aria-label="Off">
+          <input class="t-switch" type="checkbox" role="switch" disabled aria-label="Disabled">
+        </div>
+        <label class="t-check"><input type="checkbox" checked> Keep a copy</label>
+        <label class="t-check"><input type="radio" name="when" checked> Every day</label>
+        <label class="t-check"><input type="radio" name="when"> Every week</label>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="chips">
+      <h2 class="t-section-title">Chips, dots and avatars</h2>
+      <div class="ex"><div class="ex-live t-cluster">
+        <span class="t-chip">Markdown</span>
+        <span class="t-chip ok">Running</span>
+        <span class="t-chip warn">Waiting</span>
+        <span class="t-chip danger">Failed</span>
+        <span class="t-chip muted">Archived</span>
+      </div></div>
+      <div class="ex"><div class="ex-live t-cluster">
+        <span class="t-dot ok live"></span> Live
+        <span class="t-dot warn"></span> Waiting
+        <span class="t-dot danger"></span> Down
+        <span class="t-dot"></span> Off
+      </div></div>
+      <div class="ex"><div class="ex-live t-cluster">
+        <span class="t-avatar">AL</span>
+        <span class="t-avatar large">GH</span>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="cards">
+      <h2 class="t-section-title">Cards</h2>
+      <p>One thing in a list: a head, a body, and what can be done to it.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <article class="t-card">
+          <header class="t-card-head">
+            <span class="t-chip">Code</span>
+            <h3 class="t-card-title">deploy.sh</h3>
+            <span class="t-card-meta">2 min ago</span>
+          </header>
+          <div class="t-card-body"><pre><code>bun run deploy --from main</code></pre></div>
+          <footer class="t-card-acts">
+            <button class="t-btn small" type="button">Copy</button>
+            <button class="t-btn small quiet" type="button">Download</button>
+            <span class="t-spacer"></span>
+            <button class="t-btn small quiet danger" type="button">Delete</button>
+          </footer>
+        </article>
+        <article class="t-card">
+          <div class="t-card-body">A card can be only a body, for a short note.</div>
+        </article>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="lists">
+      <h2 class="t-section-title">Lists</h2>
+      <p>Rows, lighter than cards: for files, people, devices, log lines. A row can lead with a tile, an avatar or a checkbox, and end with a value, a chip, a time or a chevron. A heading over a list is a <code>t-group-title</code>.</p>
+      <div class="ex"><div class="ex-live">
+        <h3 class="t-group-title">Today</h3>
+        <ul class="t-list">
+          <li>
+            <a class="t-item" href="#lists">
+              <span class="t-item-lead"><span class="t-tile"><tofu-icon name="folder"></tofu-icon></span></span>
+              <span class="t-item-main"><span class="t-item-title">Holiday photos</span><span class="t-item-sub">214 items</span></span>
+              <span class="t-item-end"><tofu-icon name="chevron-right"></tofu-icon></span>
+            </a>
+          </li>
+          <li class="t-item">
+            <span class="t-item-lead"><span class="t-avatar">AL</span></span>
+            <span class="t-item-main"><span class="t-item-title">Ada Lovelace</span><span class="t-item-sub">Last seen 5 min ago</span></span>
+            <span class="t-item-end"><span class="t-chip ok">Online</span></span>
+          </li>
+          <li class="t-item">
+            <span class="t-item-lead"><span class="t-tile muted"><tofu-icon name="file-text"></tofu-icon></span></span>
+            <span class="t-item-main"><span class="t-item-title">notes.md</span><span class="t-item-sub">12 KB</span></span>
+            <span class="t-item-end">09:14</span>
+          </li>
+        </ul>
+      </div></div>
+      <p>Choosing several: a checkbox leads each row, and a bar says how many are chosen and what can be done to them.</p>
+      <div class="ex"><div class="ex-live" id="pick">
+        <ul class="t-list">
+          <li><label class="t-item"><span class="t-item-lead"><input type="checkbox"></span><span class="t-item-main"><span class="t-item-title">invoice-march.pdf</span><span class="t-item-sub">220 KB</span></span></label></li>
+          <li><label class="t-item"><span class="t-item-lead"><input type="checkbox"></span><span class="t-item-main"><span class="t-item-title">invoice-april.pdf</span><span class="t-item-sub">231 KB</span></span></label></li>
+          <li><label class="t-item"><span class="t-item-lead"><input type="checkbox"></span><span class="t-item-main"><span class="t-item-title">receipts.zip</span><span class="t-item-sub">4.8 MB</span></span></label></li>
+        </ul>
+        <div class="t-selbar" hidden>
+          <span>1 selected</span>
+          <span class="t-spacer"></span>
+          <button class="t-btn small" type="button"><tofu-icon name="download"></tofu-icon> Download</button>
+          <button class="t-btn small danger" type="button">Delete</button>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="paging">
+      <h2 class="t-section-title">Paging</h2>
+      <p>Numbered pages: <code>drawPager(nav, { page, pages, href })</code> fills an empty <code>&lt;nav&gt;</code>, with links for a server-drawn list or <code>onPage</code> for one drawn in the page. On a phone it says “Page 3 of 10”.</p>
+      <div class="ex"><div class="ex-live">
+        <nav class="t-pager" id="pager-demo" aria-label="Pages"></nav>
+      </div></div>
+      <p>Or more of the same list, for feeds and logs.</p>
+      <div class="ex"><div class="ex-live">
+        <div class="t-more">
+          <button class="t-btn" type="button">Load more</button>
+          <span class="t-range">Showing 20 of 213</span>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="progress">
+      <h2 class="t-section-title">Progress</h2>
+      <p>A bar is a <code>&lt;progress&gt;</code>: with a value it fills up, without one it runs back and forth. A ring is for small spaces.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <div class="t-meter">
+          <div class="t-meter-label"><span>Uploading 3 files</span><span id="meter-value">42%</span></div>
+          <progress class="t-progress" id="meter" value="42" max="100">42%</progress>
+        </div>
+        <div class="t-meter">
+          <div class="t-meter-label"><span>Disk</span><span>91% full</span></div>
+          <progress class="t-progress warn" value="91" max="100">91%</progress>
+        </div>
+        <div class="t-meter">
+          <div class="t-meter-label"><span>Checking for updates</span></div>
+          <progress class="t-progress">Checking</progress>
+        </div>
+        <div class="t-cluster">
+          <span class="t-ring" style="--value: 25" role="progressbar" aria-valuenow="25" aria-label="Syncing"></span>
+          <span class="t-ring" style="--value: 70; --size: 32px" role="progressbar" aria-valuenow="70" aria-label="Syncing"></span>
+          <span class="t-ring ok" style="--value: 100" role="progressbar" aria-valuenow="100" aria-label="Synced"></span>
+          <button class="t-btn" type="button" id="meter-run"><span class="t-ring" style="--value: 0" id="meter-ring"></span> Run the upload</button>
+        </div>
+      </div></div>
+      <p>Steps through a setup, and the shape of what is loading.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <ol class="t-steps">
+          <li class="done">Choose</li>
+          <li aria-current="step">Upload</li>
+          <li>Share</li>
+        </ol>
+        <ul class="t-list" aria-busy="true" aria-label="Loading">
+          <li class="t-item"><span class="t-item-lead"><span class="t-skeleton circle"></span></span><span class="t-item-main"><span class="t-skeleton line" style="width: 55%"></span><span class="t-skeleton line" style="width: 30%"></span></span></li>
+          <li class="t-item"><span class="t-item-lead"><span class="t-skeleton circle"></span></span><span class="t-item-main"><span class="t-skeleton line" style="width: 70%"></span><span class="t-skeleton line" style="width: 25%"></span></span></li>
+        </ul>
+        <article class="t-card">
+          <div class="t-card-body">holiday-2026.zip is uploading…</div>
+          <progress class="t-progress edge" value="64" max="100">64%</progress>
+        </article>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="details">
+      <h2 class="t-section-title">Details and values to copy</h2>
+      <p>One thing's facts, and the values people copy out of it. Copy and reveal buttons need no script of your own: <code>data-copy</code> and <code>data-reveal</code>.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <dl class="t-details">
+          <div><dt>Name</dt><dd>holiday-2026.zip</dd></div>
+          <div><dt>Size</dt><dd>1.4 GB</dd></div>
+          <div><dt>Added</dt><dd>30 Nov 2026, 09:14</dd></div>
+          <div><dt>Checksum</dt><dd class="mono wide">sha256:9f2c4b7a1e0d8c3f6a5b2e9d7c1f4a8e</dd></div>
+        </dl>
+        <div class="t-field">
+          <span class="t-label">Share link</span>
+          <div class="t-copy">
+            <input class="t-input t-copy-value" readonly value="https://files.example.net/s/k3v9-holiday" aria-label="Share link">
+            <button class="t-btn icon small" type="button" data-copy aria-label="Copy"><tofu-icon name="copy"></tofu-icon></button>
+          </div>
+        </div>
+        <div class="t-field">
+          <span class="t-label">API key</span>
+          <div class="t-copy">
+            <input class="t-input t-copy-value" type="password" readonly value="demo-key-not-a-real-secret" aria-label="API key">
+            <button class="t-btn icon small quiet" type="button" data-reveal aria-label="Show"><tofu-icon name="eye"></tofu-icon></button>
+            <button class="t-btn icon small" type="button" data-copy aria-label="Copy"><tofu-icon name="copy"></tofu-icon></button>
+          </div>
+          <small class="t-hint">Anyone with this key can upload. Keep it to yourself.</small>
+        </div>
+        <div class="t-code">
+          <pre><code>curl -fsSL https://files.example.net/install.sh | sh</code></pre>
+          <button class="t-btn icon small quiet" type="button" data-copy aria-label="Copy"><tofu-icon name="copy"></tofu-icon></button>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="rows">
+      <h2 class="t-section-title">Groups and rows</h2>
+      <p>What a settings page is made of. See the Settings page for a whole one.</p>
+      <div class="ex"><div class="ex-live">
+        <section class="t-group">
+          <h3 class="t-group-title">Sync</h3>
+          <div class="t-group-body">
+            <label class="t-row">
+              <span class="t-row-main"><span>Live updates</span><small class="t-row-sub">Pages change the moment another device does</small></span>
+              <input class="t-switch" type="checkbox" role="switch" checked>
+            </label>
+            <div class="t-row">
+              <span class="t-row-main">Keep for</span>
+              <select class="t-select" aria-label="Keep for"><option>A week</option><option>A month</option><option>Ever</option></select>
+            </div>
+            <a class="t-row" href="#rows">
+              <span class="t-row-main">Devices</span>
+              <span class="t-row-value">3</span>
+              <span class="t-chev"></span>
+            </a>
+            <button class="t-row danger" type="button">Sign out everywhere</button>
+          </div>
+          <p class="t-group-foot">A line under a group says what its settings do.</p>
+        </section>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="banners">
+      <h2 class="t-section-title">Banners</h2>
+      <div class="ex"><div class="ex-live t-stack">
+        <div class="t-banner"><span class="t-dot"></span>Nothing has changed since this morning.</div>
+        <div class="t-banner ok"><span class="t-dot ok"></span>Backed up a minute ago.</div>
+        <div class="t-banner warn"><span class="t-dot warn"></span>The disk is 90% full.</div>
+        <div class="t-banner danger"><span class="t-dot danger"></span>The server cannot be reached.</div>
+        <div class="t-banner strip" role="status">Reconnecting…</div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="empty">
+      <h2 class="t-section-title">Empty state</h2>
+      <div class="ex"><div class="ex-live">
+        <div class="t-empty">
+          <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><path d="M8 36l8-22h32l8 22v14H8zM8 36h14l3 6h14l3-6h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b>Nothing here yet</b>
+          Things you add show up here, newest first.
+          <br><button class="t-btn primary" type="button">Add the first one</button>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="errors">
+      <h2 class="t-section-title">Error pages</h2>
+      <p>A whole page for when there is nothing to show: not found, something went wrong, offline, no access. See them all on <a href="errors">the error pages</a>.</p>
+      <div class="ex"><div class="ex-live">
+        <div class="t-status-page">
+          <div class="t-status-icon"><tofu-icon name="search" size="34"></tofu-icon></div>
+          <div class="t-status-code">404</div>
+          <h2 class="t-status-title">Nothing here</h2>
+          <p class="t-status-text">The page may have moved, or the link has a typo.</p>
+          <div class="t-cluster"><a class="t-btn primary" href="./">Go home</a></div>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="feedback">
+      <h2 class="t-section-title">Feedback</h2>
+      <p>From script: <code>toast("Copied")</code> and <code>await ask({ title, body, ok, danger })</code>.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-btn" type="button" data-toast="Copied">Toast</button>
+        <button class="t-btn" type="button" data-toast="Saved" data-tone="ok">Good toast</button>
+        <button class="t-btn" type="button" data-toast="Could not reach the server" data-tone="bad">Bad toast</button>
+        <button class="t-btn" type="button" id="undo-toast">Toast with Undo</button>
+        <button class="t-btn" type="button" id="ask">Ask</button>
+        <button class="t-btn danger" type="button" id="ask-danger">Ask, dangerously</button>
+        <span class="t-spinner" role="status" aria-label="Loading"></span>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="menu">
+      <h2 class="t-section-title">Menu</h2>
+      <p>A <code>popover</code> with a <code>popovertarget</code> button: no script of your own.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-btn" type="button" popovertarget="demo-menu">Open menu</button>
+        <div class="t-menu" id="demo-menu" popover role="menu">
+          <div class="t-menu-label">Item</div>
+          <button class="t-menu-item" type="button" role="menuitem">Rename</button>
+          <button class="t-menu-item" type="button" role="menuitem">Duplicate</button>
+          <div class="t-menu-sep"></div>
+          <button class="t-menu-item danger" type="button" role="menuitem">Delete</button>
+        </div>
+      </div></div>
+    </section>
+  </main>
+</tofu-shell>
+</body>
+</html>
