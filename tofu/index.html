@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-8smx1d8d.css"><script type="module" crossorigin src="./chunk-vn4mbpxt.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-a0nhff3p.css"><script type="module" crossorigin src="./chunk-9acb9cbc.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -37,7 +37,7 @@
       <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
       <a href="#cards">Cards</a> <a href="#lists">Lists</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
       <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
-      <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a>
+      <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a> <a href="#bar">The bar</a>
     </nav>
 
     <section class="demo-section" id="colors">
@@ -60,7 +60,7 @@
 
     <section class="demo-section" id="icons">
       <h2 class="t-section-title">Icons</h2>
-      <p><code>&lt;tofu-icon name="delete"&gt;</code> takes the size and colour of the text around it; <code>size="24"</code> sets pixels. From script, <code>icon("delete")</code>. Press one to copy its markup.</p>
+      <p><code>&lt;tofu-icon name="delete"&gt;</code> takes the size and colour of the text around it; <code>size="24"</code> sets pixels. From script, <code>icon("delete")</code>; as text for a server that writes its pages, <code>iconSvg("delete")</code> from <code>tofu/server</code>. Press one to copy its markup.</p>
       <div class="icon-grid" id="icon-grid"></div>
       <div class="ex"><div class="ex-live t-cluster">
         <button class="t-btn primary" type="button"><tofu-icon name="upload"></tofu-icon> Upload</button>
@@ -129,6 +129,10 @@
           <span class="t-label">Kind</span>
           <select class="t-select"><option>Text</option><option>Markdown</option><option>Code</option></select>
         </label>
+        <div class="t-cluster">
+          <select class="t-select small" aria-label="Sort by"><option>Newest first</option><option>Oldest first</option><option>By name</option></select>
+          <span class="t-muted">A small select, for a card's head or a toolbar.</span>
+        </div>
         <label class="t-field">
           <span class="t-label">Note</span>
           <textarea class="t-textarea" placeholder="Several lines"></textarea>
@@ -170,6 +174,7 @@
         <span class="t-chip warn">Waiting</span>
         <span class="t-chip danger">Failed</span>
         <span class="t-chip muted">Archived</span>
+        <select class="t-chip" aria-label="Show as"><option>Text</option><option selected>Markdown</option><option>Code</option></select>
       </div></div>
       <div class="ex"><div class="ex-live t-cluster">
         <span class="t-dot ok live"></span> Live
@@ -403,7 +408,7 @@
 
     <section class="demo-section" id="feedback">
       <h2 class="t-section-title">Feedback</h2>
-      <p>From script: <code>toast("Copied")</code> and <code>await ask({ title, body, ok, danger })</code>.</p>
+      <p>From script: <code>toast("Copied")</code>, <code>await ask({ title, body, ok, danger })</code> for a yes or a no, and <code>await askText({ title, value, ok })</code> for a line of words. On a phone a dialog is a sheet, and it stands on the keyboard.</p>
       <div class="ex"><div class="ex-live t-cluster">
         <button class="t-btn" type="button" data-toast="Copied">Toast</button>
         <button class="t-btn" type="button" data-toast="Saved" data-tone="ok">Good toast</button>
@@ -411,6 +416,7 @@
         <button class="t-btn" type="button" id="undo-toast">Toast with Undo</button>
         <button class="t-btn" type="button" id="ask">Ask</button>
         <button class="t-btn danger" type="button" id="ask-danger">Ask, dangerously</button>
+        <button class="t-btn" type="button" id="ask-text">Ask for words</button>
         <span class="t-spinner" role="status" aria-label="Loading"></span>
       </div></div>
     </section>
@@ -427,6 +433,30 @@
           <div class="t-menu-sep"></div>
           <button class="t-menu-item danger" type="button" role="menuitem">Delete</button>
         </div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="bar">
+      <h2 class="t-section-title">The bar</h2>
+      <p><code>&lt;tofu-shell&gt;</code> draws the bar at the top of this page. An app can give it more: <code>compact</code> keeps a short row of pages beside the name on a phone; a child with <code>slot="logo"</code> stands in for the logo picture; a child with <code>slot="brand"</code> stands in for the whole name.</p>
+      <p>A server can also write the bar itself, as below, so that it is there before any script runs. Inside a <code>&lt;tofu-shell&gt;</code> it is kept as it is; it works with no shell at all, too.</p>
+      <div class="ex"><div class="ex-live demo-bar">
+        <header class="t-bar compact">
+          <div class="t-bar-in">
+            <a class="t-brand" href="#bar" title="Your albums. Switch to shared">
+              <svg class="t-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="var(--t-accent)"/><circle cx="12" cy="12" r="4" fill="var(--t-on-accent)"/></svg>
+              <span class="t-brand-name">Mine</span>
+              <tofu-icon class="t-caret" name="swap" size="14"></tofu-icon>
+            </a>
+            <nav class="t-seg t-nav" aria-label="Pages">
+              <a href="#bar" aria-current="page">Library</a>
+              <a href="#bar">Albums</a>
+            </nav>
+            <div class="t-bar-end">
+              <button class="t-btn icon quiet" type="button" aria-label="Upload"><tofu-icon name="upload"></tofu-icon></button>
+            </div>
+          </div>
+        </header>
       </div></div>
     </section>
   </main>
