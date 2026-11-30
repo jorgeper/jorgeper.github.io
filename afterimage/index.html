@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><meta name="theme-color" content="#080b12"><title>Afterimage — Jorge Pereira</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080b12;color:#fff;font:16px system-ui,sans-serif}main{display:grid;place-items:center;min-height:100svh;position:relative;overflow:hidden}
+#screen{width:min(100vw,177.778svh);aspect-ratio:16/9;position:relative;background:radial-gradient(ellipse at 50% 60%,#35303e,#101725 68%);overflow:hidden}canvas{display:block;width:100%;height:100%}
+#cover{position:absolute;inset:0;background:linear-gradient(90deg,#080b12c9,transparent 90%);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:6vw}
+h1{margin:0 0 .12em;font-family:Georgia,serif;font-weight:400;font-size:clamp(3rem,9vw,9rem);letter-spacing:-.075em;line-height:1.03}#detail,#chapter,time{font:500 clamp(.65rem,1.1vw,.86rem)/1.4 ui-monospace,monospace;letter-spacing:.1em}#detail{color:#c3d0da;margin:.3rem 0 1.3rem}
+button{cursor:pointer;color:inherit;background:#091020c7;border:1px solid #ffffff6b;border-radius:2rem;padding:.65rem 1.1rem;font:inherit;min-height:42px}button:disabled{opacity:.6;cursor:wait}button:focus-visible,a:focus-visible{outline:2px solid #ffc89f;outline-offset:4px}
+nav{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:4%;right:4%;display:flex;align-items:center;gap:.6rem;text-shadow:0 1px 4px #000}#chapter{margin-right:auto}nav button{font-size:.78rem;background:#0a101bc9}time{white-space:nowrap}
+[hidden]{display:none!important}#home{position:absolute;top:max(16px,env(safe-area-inset-top));left:4%;color:#e4e9eb;text-decoration:none;font-size:.85rem;z-index:1}#home:hover{text-decoration:underline}
+@media(max-width:600px){#cover{padding:4vw}#detail{margin:0 0 .7rem}#home{font-size:.75rem}nav{left:3%;right:3%;gap:.35rem}nav button{padding:.35rem .65rem}h1{font-size:clamp(2.6rem,10vw,4rem)}}
+</style></head>
+<body><main><a id="home" href="../">← Jorge Pereira</a>
+<div id="screen"><canvas aria-label="Afterimage, a four-part audiovisual demo"></canvas>
+<div id="cover"><h1>Afterimage</h1><p id="detail" role="status">Preparing the instruments…</p><button id="start" disabled>Play with sound</button></div></div>
+<nav hidden aria-label="Playback"><span id="chapter"></span><time>0:00 / 1:04</time><button id="pause">Pause</button><button id="full">Fullscreen</button></nav></main>
+<script type="module">
+import('./show.js').catch(error=>{console.error(error);document.querySelector('#detail').textContent='Playback needs WebGL 2 and a connection. Reload to try again.';});
+</script></body></html>
