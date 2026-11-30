@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tofu · Components</title>
-<script>try{var t=localStorage.getItem("tofu-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem("tofu-theme"),m=localStorage.getItem("tofu-motion");if(t==="light"||t==="dark")d.dataset.theme=t;if(m==="full"||m==="reduced"||m==="off")d.dataset.motion=m}catch(e){}</script>
 <link rel="icon" href="./icon-mk73r0nx.svg" type="image/svg+xml">
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-a0nhff3p.css"><script type="module" crossorigin src="./chunk-9acb9cbc.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-746ekhsg.css"><script type="module" crossorigin src="./chunk-vxwnesse.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -33,7 +33,7 @@
     </header>
 
     <nav class="demo-toc t-cluster" aria-label="Sections">
-      <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
+      <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#motion">Motion</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
       <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
       <a href="#cards">Cards</a> <a href="#lists">Lists</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
       <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
@@ -55,6 +55,39 @@
         <p>Body text is 17px. It has <a href="#type">links</a>, <code>inline code</code> and <kbd>⌘K</kbd> keys.</p>
         <p class="t-muted">Muted text, for what matters less.</p>
         <pre><code>const items = await fetch("/api/items");</code></pre>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="motion">
+      <h2 class="t-section-title">Motion</h2>
+      <p>Things fade, slide and scale, quickly and never in the way. <code>setMotion()</code> chooses how much, kept in this browser: <strong>Full</strong>; <strong>Reduced</strong>, where things only fade; or <strong>Off</strong>. <strong>System</strong> follows the device's reduce-motion setting. <span id="motion-system"></span></p>
+      <div class="ex"><div class="ex-live t-stack">
+        <div class="t-seg" role="group" aria-label="Motion" id="motion-seg">
+          <button type="button" data-motion-choice="system">System</button>
+          <button type="button" data-motion-choice="full">Full</button>
+          <button type="button" data-motion-choice="reduced">Reduced</button>
+          <button type="button" data-motion-choice="off">Off</button>
+        </div>
+      </div></div>
+      <p>Try them here.</p>
+      <div class="ex"><div class="ex-live t-stack" id="motion-try">
+        <div class="t-cluster">
+          <div class="t-seg" role="group" aria-label="Range">
+            <button type="button" aria-pressed="true">Day</button>
+            <button type="button" aria-pressed="false">Week</button>
+            <button type="button" aria-pressed="false">Month</button>
+            <button type="button" aria-pressed="false">All time</button>
+          </div>
+          <input class="t-switch" type="checkbox" role="switch" checked aria-label="A switch">
+          <span class="t-dot ok live"></span>
+          <span class="t-spinner" aria-label="Loading"></span>
+        </div>
+        <div class="t-cluster">
+          <button class="t-btn" type="button" id="motion-card">Add a card</button>
+          <button class="t-btn" type="button" id="motion-toast">Show a toast</button>
+          <button class="t-btn" type="button" id="motion-dialog">Open a dialog</button>
+        </div>
+        <div class="t-stack" id="motion-cards"></div>
       </div></div>
     </section>
 
