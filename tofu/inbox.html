@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tofu · Inbox</title>
+<script>try{var d=document.documentElement,t=localStorage.getItem("tofu-theme"),m=localStorage.getItem("tofu-motion");if(t==="light"||t==="dark")d.dataset.theme=t;if(m==="full"||m==="reduced"||m==="off")d.dataset.motion=m}catch(e){}</script>
+<link rel="icon" href="./icon-mk73r0nx.svg" type="image/svg+xml">
+
+
+
+<link rel="stylesheet" crossorigin href="./chunk-9nv0rhjg.css"><script type="module" crossorigin src="./chunk-sty6mscb.js"></script></head>
+<body>
+<!-- A sample app framed as a list beside what is open in it: the button with your picture opens settings, on a
+     sheet whose pages open into each other. On a phone the list and the thread take turns. -->
+<div class="t-app" id="app">
+  <aside class="t-app-list">
+    <header class="t-bar solid">
+      <div class="t-bar-in inbox-bar">
+        <button class="t-me" id="me" type="button" aria-label="You, and settings">
+          <span class="t-avatar">AL</span>
+          <span>Inbox</span>
+          <span class="t-dot ok" title="Connected"></span>
+          <tofu-icon class="t-me-caret" name="chevron-down"></tofu-icon>
+        </button>
+        <button class="t-btn icon quiet" id="write" type="button" aria-label="New message"><tofu-icon name="add"></tofu-icon></button>
+      </div>
+    </header>
+    <div class="t-app-scroll">
+      <ul class="t-list nav" id="threads"></ul>
+    </div>
+  </aside>
+  <section class="t-app-main">
+    <header class="t-bar solid">
+      <div class="t-bar-in inbox-bar">
+        <button class="t-btn icon quiet inbox-back" id="back" type="button" aria-label="Back to the list"><tofu-icon name="chevron-left"></tofu-icon></button>
+        <span class="inbox-who" id="who"></span>
+      </div>
+    </header>
+    <div class="t-app-scroll"><div class="inbox-thread" id="thread"></div></div>
+  </section>
+</div>
+</body>
+</html>

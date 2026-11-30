@@ -9,13 +9,14 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-4zhhnt48.css"><script type="module" crossorigin src="./chunk-vxwnesse.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-9nv0rhjg.css"><script type="module" crossorigin src="./chunk-wst22jj6.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
   <a slot="nav" href="notes">Notes</a>
   <a slot="nav" href="files">Files</a>
   <a slot="nav" href="settings">Settings</a>
+  <a slot="nav" href="inbox">Inbox</a>
   <button slot="actions" id="theme" class="t-btn icon quiet" type="button"></button>
   <script slot="apps" type="application/json">
     [
@@ -37,7 +38,7 @@
       <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
       <a href="#cards">Cards</a> <a href="#lists">Lists</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
       <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
-      <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a> <a href="#bar">The bar</a>
+      <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a> <a href="#bar">The bar</a> <a href="#frame">The frame</a>
     </nav>
 
     <section class="demo-section" id="colors">
@@ -490,6 +491,21 @@
             </div>
           </div>
         </header>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="frame">
+      <h2 class="t-section-title">The frame</h2>
+      <p>For an app that is a list beside what is open in it, such as mail or messages. <code>.t-app</code> holds <code>.t-app-list</code> and <code>.t-app-main</code>: side by side where there is room, framed in the middle of a wide screen, one at a time on a phone. <code>.t-me</code> is the button that is you, which opens settings; <code>.t-bar.solid</code> is a bar with nothing scrolling under it, so no blur. The <a href="inbox">Inbox</a> sample has them all.</p>
+      <p>A <code>Sheet</code> is a page of its own over the app: it rises from the bottom on a phone and is a window in the middle on a wide screen, and its pages open into each other with <code>push()</code>, Back named for the page before. <code>Settings</code> lays out an app's settings on one: you, the app's pages in groups, and a row at the foot; on a wide screen the pages are a column beside the one open.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-me" type="button" id="demo-me" aria-label="You, and settings">
+          <span class="t-avatar">AL</span>
+          <span>Photos</span>
+          <span class="t-dot ok" title="Connected"></span>
+          <tofu-icon class="t-me-caret" name="chevron-down"></tofu-icon>
+        </button>
+        <button class="t-btn" type="button" id="demo-sheet">Open a sheet</button>
       </div></div>
     </section>
   </main>
