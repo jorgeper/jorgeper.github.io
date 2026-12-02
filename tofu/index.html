@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-9nv0rhjg.css"><script type="module" crossorigin src="./chunk-wst22jj6.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-vky44f4d.css"><script type="module" crossorigin src="./chunk-7pkxswds.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -193,6 +193,12 @@
           <input class="t-switch" type="checkbox" role="switch" checked aria-label="On">
           <input class="t-switch" type="checkbox" role="switch" aria-label="Off">
           <input class="t-switch" type="checkbox" role="switch" disabled aria-label="Disabled">
+          <input class="t-switch" type="checkbox" role="switch" checked disabled aria-busy="true" aria-label="Saving">
+        </div>
+        <div class="t-seg" role="group" aria-label="Saving" aria-busy="true">
+          <button type="button">Daily</button>
+          <button type="button" class="on" aria-pressed="true">Weekly</button>
+          <button type="button">Never</button>
         </div>
         <label class="t-check"><input type="checkbox" checked> Keep a copy</label>
         <label class="t-check"><input type="radio" name="when" checked> Every day</label>
