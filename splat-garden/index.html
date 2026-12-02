@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gaussian Splat Garden</title>
+<meta name="description" content="A real-time 3D Gaussian splatting renderer in three.js: 160,000 splats morphing between a galaxy, a blossom tree, a ringed planet and a jellyfish.">
+<meta name="theme-color" content="#04050b">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a live toy, hushed and luminous
+   IDEA an observatory eyepiece: the scene is the whole screen, instruments sit at its rim
+   PICTURE a real-time Gaussian splat renderer morphing between four procedural worlds
+   COLOUR night ground #04050b, ink #eef0ff, violet #8b7bff, rose #ff7aa8, cyan #6fd6ff
+   TYPE Sora 700 + Inter
+   LAYOUT laptop: canvas full-bleed, title top-left, stats top-right, dock bottom-centre; phone: same, dock spans width */
+:root{color-scheme:dark;--bg:#04050b;--ink:#eef0ff;--mute:#a3a8c8;--line:rgba(255,255,255,.12);--panel:rgba(14,16,32,.72);--acc:#8b7bff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 90% at 50% 40%,#0e1030 0%,#06071a 45%,#020308 100%);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.top{position:fixed;top:0;left:0;padding-top:max(20px,env(safe-area-inset-top,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));max-width:min(440px,70vw);pointer-events:none}
+h1{font:700 clamp(26px,3.4vw,40px)/1.05 Sora,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.sub{color:var(--mute);font-size:15px;margin:0}
+.stats{position:fixed;top:0;right:0;padding-top:max(22px,env(safe-area-inset-top,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));text-align:right;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.6;pointer-events:none}
+.stats b{color:var(--ink);font-weight:600}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));width:min(760px,calc(100% - 32px));background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;gap:12px}
+.note{font-size:14px;color:var(--mute);margin:0;min-height:2.9em}
+.note b{color:var(--ink);font-weight:600}
+.scenes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.scenes button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:500 14px Inter,sans-serif;border-radius:12px;min-height:44px;padding:8px 10px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:background .2s,border-color .2s}
+.scenes button:hover{background:rgba(255,255,255,.09)}
+.scenes button:focus-visible,.tog:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scenes button[aria-pressed=true]{border-color:var(--acc);background:rgba(139,123,255,.18)}
+.sw{width:18px;height:18px;border-radius:50%;flex:none}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.size{display:flex;align-items:center;gap:10px;flex:1 1 260px}
+.size label{font-size:14px;color:var(--mute);white-space:nowrap}
+.size output{font-size:14px;font-variant-numeric:tabular-nums;width:3.2em;text-align:right}
+input[type=range]{flex:1;appearance:none;-webkit-appearance:none;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#6fd6ff,#8b7bff,#ff7aa8)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#6fd6ff,#8b7bff,#ff7aa8)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;margin-top:-9px;box-shadow:0 0 0 4px rgba(139,123,255,.35)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(139,123,255,.35)}
+.tog{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 14px Inter,sans-serif;border-radius:999px;min-height:40px;padding:6px 14px 6px 10px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.tog i{width:30px;height:18px;border-radius:9px;background:rgba(255,255,255,.18);position:relative;transition:background .2s}
+.tog i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog[aria-pressed=true] i{background:var(--acc)}
+.tog[aria-pressed=true] i::after{transform:translateX(12px)}
+.err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+@media(max-width:600px){.scenes{grid-template-columns:repeat(2,minmax(0,1fr))}.sub{display:none}.top{max-width:60vw}.dock{padding:12px;gap:10px}.note{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.tog i,.tog i::after{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Gaussian Splat Garden</h1>
+  <p class="sub">Every speck here is a 3D Gaussian: a position, a stretch and tilt, a colour and an opacity. Nothing is a mesh. Drag to orbit, scroll or pinch to zoom.</p>
+</div>
+<div class="stats" id="stats"></div>
+<div class="dock">
+  <p class="note" id="note">Building the first world…</p>
+  <div class="scenes" id="scenes"></div>
+  <div class="row">
+    <div class="size">
+      <label for="size">Splat size</label>
+      <input id="size" type="range" min="0.03" max="1.8" step="0.01" value="1">
+      <output id="sizeOut">1.00×</output>
+    </div>
+    <button class="tog" id="ring" aria-pressed="false"><i></i>Ellipses</button>
+    <button class="tog" id="tour" aria-pressed="true"><i></i>Tour</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const small = innerWidth < 700 || (navigator.hardwareConcurrency || 8) <= 4;
+const TW = 1024, ROWS = small ? 80 : 160, N = TW * ROWS;
+const DUR = 3600, TOUR_WAIT = 9000;
+
+/* ---------- math helpers ---------- */
+let seed = 1;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const gauss = () => { const u = rnd() || 1e-9, v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185 * v); };
+const add3 = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const mul3 = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+const perp = u => norm(cross(u, Math.abs(u[1]) < .9 ? [0,1,0] : [1,0,0]));
+const lerp = (a, b, t) => a + (b - a) * t;
+const mix3 = (a, b, t) => [lerp(a[0],b[0],t), lerp(a[1],b[1],t), lerp(a[2],b[2],t)];
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t*t*(3-2*t); };
+const sphere = () => norm([gauss(), gauss(), gauss()]);
+const rotAxis = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), kv = cross(k, v), d = dot(k, v);
+  return [v[0]*c + kv[0]*s + k[0]*d*(1-c), v[1]*c + kv[1]*s + k[1]*d*(1-c), v[2]*c + kv[2]*s + k[2]*d*(1-c)]; };
+const matMul = (M, v) => [M[0]*v[0]+M[1]*v[1]+M[2]*v[2], M[3]*v[0]+M[4]*v[1]+M[5]*v[2], M[6]*v[0]+M[7]*v[1]+M[8]*v[2]];
+
+/* ---------- splat builder: covariance = R S S^T R^T ---------- */
+function builder(s) {
+  seed = s;
+  const P = new Float32Array(N*4), C1 = new Float32Array(N*4), C2 = new Float32Array(N*4);
+  let n = 0;
+  const B = { P, C1, C2, R: null, off: [0,0,0], get n() { return n; },
+    add(p, u, v, su, sv, sw, c, a) {
+      if (n >= N) return;
+      if (B.R) { p = matMul(B.R, p); u = matMul(B.R, u); v = matMul(B.R, v); }
+      u = norm(u); const k = dot(u, v); v = [v[0]-u[0]*k, v[1]-u[1]*k, v[2]-u[2]*k];
+      v = Math.hypot(v[0], v[1], v[2]) < 1e-6 ? perp(u) : norm(v);
+      const w = cross(u, v), a1 = su*su, a2 = sv*sv, a3 = sw*sw;
+      const S = (i, j) => a1*u[i]*u[j] + a2*v[i]*v[j] + a3*w[i]*w[j];
+      const o = n*4, q = x => Math.round(Math.min(1, Math.max(0, x)) * 255);
+      P[o] = p[0]+B.off[0]; P[o+1] = p[1]+B.off[1]; P[o+2] = p[2]+B.off[2];
+      P[o+3] = q(c[0])*65536 + q(c[1])*256 + q(c[2]);
+      C1[o] = S(0,0); C1[o+1] = S(0,1); C1[o+2] = S(0,2); C1[o+3] = S(1,1);
+      C2[o] = S(1,2); C2[o+1] = S(2,2); C2[o+2] = a;
+      n++;
+    },
+    disc(p, nrm, s1, s2, c, a) { const u = perp(nrm); B.add(p, u, cross(nrm, u), s1, s2 ?? s1, Math.min(s1, s2 ?? s1) * .12, c, a); },
+    ball(p, s, c, a) { B.add(p, [1,0,0], [0,1,0], s, s, s, c, a); }
+  };
+  return B;
+}
+function finish(B) {
+  const { P, C1, C2 } = B; const used = B.n;
+  for (let i = used; i < N; i++) {          // pad with invisible copies so every world has N splats
+    const j = (rnd() * used | 0) * 4, o = i * 4;
+    for (let k = 0; k < 4; k++) { P[o+k] = P[j+k]; C1[o+k] = C1[j+k]; C2[o+k] = C2[j+k]; }
+    C2[o+2] = 0;
+  }
+  const ord = Array.from({ length: N }, (_, i) => i).sort((a, b) => P[a*4+1] - P[b*4+1]);
+  const P2 = new Float32Array(N*4), A2 = new Float32Array(N*4), B2 = new Float32Array(N*4);
+  ord.forEach((s, d) => { for (let k = 0; k < 4; k++) { P2[d*4+k] = P[s*4+k]; A2[d*4+k] = C1[s*4+k]; B2[d*4+k] = C2[s*4+k]; } });
+  const tex = a => { const t = new THREE.DataTexture(a, TW, ROWS, THREE.RGBAFormat, THREE.FloatType);
+    t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
+  return { P: P2, used, tex: [tex(P2), tex(A2), tex(B2)] };
+}
+
+/* ---------- worlds ---------- */
+const L = norm([.55, .75, .35]);
+
+function genChaos() {
+  const B = builder(7);
+  for (let i = 0; i < N; i++) { const d = sphere(), r = 5 + rnd() * 6;
+    B.ball(mul3(d, r), .012 + rnd() * .02, mix3([.5,.6,1], [1,1,1], rnd()), .5 + rnd() * .5); }
+  return finish(B);
+}
+
+function genGalaxy() {
+  const B = builder(11), b = 2.3;
+  const arm = (r, th) => [r * Math.cos(th), r * Math.sin(th)];
+  for (let i = 0; i < N; i++) {
+    const k = rnd(), side = rnd() < .5 ? 0 : Math.PI;
+    if (k < .07) {                               // bulge
+      const r = Math.abs(gauss()) * .28, d = sphere();
+      B.ball([d[0]*r, d[1]*r*.55, d[2]*r], .04 + rnd() * .07, mix3([1,.86,.62], [1,.97,.88], rnd()), .3);
+    } else if (k < .82) {                        // arm gas, star-forming knots, dust lanes
+      const r = .25 + Math.pow(rnd(), .85) * 2.6, typ = k < .62 ? 0 : k < .72 ? 1 : 2;
+      const spread = typ === 1 ? .1 : typ === 2 ? .07 : .28;
+      const th = side + Math.log(r / .25) * b + gauss() * spread + (typ === 2 ? -.2 : 0);
+      const rr = r + gauss() * (typ === 0 ? .12 : .05), [x, z] = arm(rr, th);
+      const y = gauss() * .045 * (1.25 - rr / 3);
+      const t = norm([Math.cos(th) - b * Math.sin(th), 0, Math.sin(th) + b * Math.cos(th)]);
+      const v = cross(t, [0,1,0]), f = Math.exp(-rr * .7);
+      if (typ === 0) B.add([x,y,z], t, v, .08 + rnd() * .12, .03 + rnd() * .04, .01,
+        mix3(mix3([.45,.62,1], [.8,.88,1], rnd()), [1,.85,.6], f), .1 + rnd() * .14);
+      else if (typ === 1) B.ball([x,y,z], .018 + rnd() * .03, mix3([1,.35,.62], [1,.6,.8], rnd()), .65);
+      else B.add([x, y + .01, z], t, v, .1 + rnd() * .08, .035, .01, [.1,.06,.05], .45 + rnd() * .3);
+    } else if (k < .97) {                        // stars
+      const r = Math.abs(gauss()) * 1.3, th = rnd() * 6.283;
+      B.ball([r*Math.cos(th), gauss() * .06, r*Math.sin(th)], .007 + rnd() * .01, mix3([.75,.85,1], [1,.95,.8], rnd()), .95);
+    } else {                                     // halo
+      const d = sphere(), r = .6 + rnd() * 3;
+      B.ball(mul3(d, r), .008 + rnd() * .01, [.95,.9,.8], .5);
+    }
+  }
+  return finish(B);
+}
+
+function genTree() {
+  const B = builder(23); B.off = [0, .4, 0];
+  const segs = [], tips = [];
+  (function branch(p, d, len, rad, depth) {
+    const e = add3(p, mul3(d, len)); segs.push({ p, d, len, rad });
+    if (!depth) { tips.push(e); return; }
+    const kids = rnd() < .35 ? 3 : 2;
+    for (let k = 0; k < kids; k++) {
+      const ax = rotAxis(perp(d), d, rnd() * 6.283);
+      const nd = norm(add3(rotAxis(d, ax, .35 + rnd() * .45), [0, .22, 0]));
+      branch(e, nd, len * (.68 + rnd() * .12), rad * .66, depth - 1);
+    }
+  })([0, -1.2, 0], norm([.08, 1, .03]), .78, .12, 7);
+  const cum = []; let tot = 0; segs.forEach(s => cum.push(tot += s.len * s.rad));
+  const pick = () => { const x = rnd() * tot; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = lo + hi >> 1; cum[m] < x ? lo = m + 1 : hi = m; } return segs[lo]; };
+  const petal = () => rnd() < .12 ? [1,.95,.96] : rnd() < .05 ? [.82,.2,.45] : mix3([1,.8,.88], [.94,.42,.63], rnd());
+  for (let i = 0; i < N; i++) {
+    const k = rnd();
+    if (k < .22) {                               // bark
+      const s = pick(), t = rnd(), a1 = perp(s.d), a2 = cross(s.d, a1), ph = rnd() * 6.283;
+      const n = add3(mul3(a1, Math.cos(ph)), mul3(a2, Math.sin(ph))), r = s.rad * (1 - .25 * t);
+      const p = add3(add3(s.p, mul3(s.d, s.len * t)), mul3(n, r));
+      const sh = .35 + .65 * Math.max(0, dot(n, L)), lich = rnd() < .08;
+      const c = mul3(lich ? [.5,.55,.42] : mix3([.36,.23,.16], [.24,.15,.11], rnd()), sh);
+      B.add(p, s.d, cross(s.d, n), .03 + r * .5, r * .75, r * .12, c, .92);
+    } else if (k < .74) {                        // blossoms
+      const tip = tips[rnd() * tips.length | 0], off = [gauss() * .13, gauss() * .11, gauss() * .13];
+      const sh = .72 + .28 * dot(norm(off), L) + .1 * (tip[1] > .8);
+      B.disc(add3(tip, off), sphere(), .022 + rnd() * .02, null, mul3(petal(), sh), .85);
+    } else if (k < .86) {                        // island top
+      const r = 1.75 * Math.sqrt(rnd()), ph = rnd() * 6.283, fallen = rnd() < .12;
+      const p = [r * Math.cos(ph), -1.2 + .08 * (1 - (r / 1.75) ** 2) + gauss() * .01, r * Math.sin(ph)];
+      if (fallen) B.disc([p[0], p[1] + .01, p[2]], [0,1,0], .02, null, petal(), .9);
+      else B.disc(p, norm([gauss() * .2, 1, gauss() * .2]), .05 + rnd() * .04, null, mul3(mix3([.24,.44,.18], [.45,.62,.24], rnd()), .85 + .15 * L[1]), .95);
+    } else if (k < .96) {                        // floating rock underside
+      const s = rnd(), ph = rnd() * 6.283, re = 1.75 * Math.pow(1 - s, .8) * (.85 + .15 * rnd());
+      const n = norm([Math.cos(ph), -.6, Math.sin(ph)]), sh = .3 + .55 * Math.max(0, dot(n, L) + .3) * (1 - s * .5);
+      B.disc([re * Math.cos(ph), -1.22 - s * 1.3, re * Math.sin(ph)], n, .06 + rnd() * .05, null, mul3(mix3([.45,.38,.33], [.33,.28,.26], rnd()), sh), .95);
+    } else {                                     // falling petals
+      B.disc([gauss() * 1.1, -1.1 + rnd() * 2.8, gauss() * 1.1], sphere(), .018, null, petal(), .9);
+    }
+  }
+  return finish(B);
+}
+
+function genPlanet() {
+  const B = builder(37);
+  const cz = Math.cos(-.42), sz = Math.sin(-.42), cx = Math.cos(.18), sx = Math.sin(.18);
+  B.R = [cz, -sz*cx, sz*sx, sz, cz*cx, -cz*sx, 0, sx, cx];   // tilt rings + planet
+  const dens = r => { if (r < 1.32 || r > 2.42) return 0; if (r > 1.93 && r < 2.0) return .03; if (r > 2.3 && r < 2.32) return 0;
+    let d = .55 + .25 * Math.sin(r * 47) + .15 * Math.sin(r * 131 + 1); if (r < 1.55) d *= .35; else if (r < 1.93) d *= 1.35; return Math.min(1, Math.max(0, d)); };
+  const ringShadow = p => { if (p[1] * L[1] > 0) return 1; const t = -p[1] / L[1]; const q = add3(p, mul3(L, t)); return dens(Math.hypot(q[0], q[2])) > .05 ? .3 : 1; };
+  const stops = [[.55,.33,.22], [.8,.6,.42], [.88,.74,.55], [.96,.9,.78]];
+  const band = v => { const x = (v + 1) * 1.5, i = Math.min(2, x | 0); return mix3(stops[i], stops[i+1], x - i); };
+  for (let i = 0; i < N; i++) {
+    const k = rnd();
+    if (k < .38) {                               // banded planet surface, light and ring shadow baked in
+      const n = sphere(), lat = Math.asin(n[1]), lon = Math.atan2(n[2], n[0]);
+      let c = band(Math.sin(lat * 11 + .35 * Math.sin(lon * 2 + lat * 6) + .2 * Math.sin(lat * 37)));
+      const ex = (lon - .8) * Math.cos(lat) / .22, ey = (lat + .38) / .09;
+      if (ex*ex + ey*ey < 1) c = mix3(c, [.86,.36,.24], 1 - (ex*ex + ey*ey) ** 2);
+      const sh = (sstep(-.08, .5, dot(n, L)) * .95 + .03) * ringShadow(n) * (1 - .35 * Math.abs(n[1]) ** 3);
+      B.disc(n, n, .05 + rnd() * .025, null, mul3(c, sh), .97);
+    } else if (k < .88) {                        // rings
+      let r; do { r = 1.3 + rnd() * 1.15; } while (rnd() > dens(r));
+      const ph = rnd() * 6.283, p = [r * Math.cos(ph), gauss() * .004, r * Math.sin(ph)];
+      const t0 = -dot(p, L), q = add3(p, mul3(L, t0)), shadow = t0 > 0 && Math.hypot(q[0], q[1], q[2]) < 1 ? .1 : 1;
+      const d = dens(r), c = mix3(r < 1.55 ? [.5,.47,.44] : [.62,.55,.46], [.95,.88,.74], d);
+      B.add(p, [-Math.sin(ph), 0, Math.cos(ph)], [Math.cos(ph), 0, Math.sin(ph)], .045, .012, .002, mul3(c, shadow * .95), .25 + .6 * d);
+    } else if (k < .91) {                        // moon
+      const n = sphere(), cr = .6 + .2 * Math.sin(n[0] * 21) * Math.sin(n[1] * 17 + n[2] * 9);
+      B.disc(add3([2.9, .55, -1.6], mul3(n, .16)), n, .022, null, mul3([cr, cr * .97, cr * .93], sstep(-.1, .6, dot(n, L)) + .03), .97);
+    } else {                                     // background stars
+      const n = sphere(), r = 14 + rnd() * 6;
+      B.ball(mul3(n, r), .03 + rnd() * .03, mix3([.7,.8,1], [1,.9,.75], rnd()), .4 + rnd() * .6);
+    }
+  }
+  return finish(B);
+}
+
+function genJelly() {
+  const B = builder(53); B.off = [0, 1.15, 0];
+  const bell = (s, ph, sc) => { const R = sc * Math.sin(s * 1.45) / Math.sin(1.45) * (1 + .05 * Math.sin(8 * ph) * s * s);
+    return [R * Math.cos(ph), .72 * sc * Math.cos(s * 1.6), R * Math.sin(ph)]; };
+  const TN = 28, tl = Array.from({ length: TN }, () => 2.3 + rnd() * 1.3);
+  const tent = (k, t) => { const ph = k / TN * 6.283, b = bell(1, ph, 1), ex = .15 * Math.sin(t * Math.PI);
+    return [b[0] + .2 * t * Math.sin(t * 5 + k) + Math.cos(ph) * ex, b[1] - t * tl[k], b[2] + .2 * t * Math.cos(t * 4 + k * 1.3) + Math.sin(ph) * ex]; };
+  for (let i = 0; i < N; i++) {
+    const k = rnd();
+    if (k < .32) {                               // bell, outer and inner
+      const inner = k > .26, s = Math.pow(rnd(), .8), ph = rnd() * 6.283, sc = inner ? .9 : 1, p = bell(s, ph, sc);
+      const n = norm([p[0], (p[1] + .3) * 1.6, p[2]]), canal = Math.max(0, Math.cos(8 * ph)) ** 20;
+      let c = mix3([.3,.45,.95], [.75,.55,1], s); c = add3(mul3(c, .7 + .5 * s), mul3([.3,.3,.2], canal));
+      B.disc(p, n, .06 + rnd() * .03, null, inner ? mul3(c, .6) : c, inner ? .09 : .1 + .12 * s + canal * .25);
+    } else if (k < .36) {                        // rim beads
+      const ph = rnd() * 6.283, p = bell(1, ph, 1);
+      B.ball(add3(p, [gauss() * .01, gauss() * .01, gauss() * .01]), .015 + rnd() * .012, [1,.45,.75], .9);
+    } else if (k < .44) {                        // four horseshoe gonads
+      const q = rnd() * 4 | 0, ph = q * Math.PI / 2 + Math.PI / 4, a = (rnd() * 2 - 1) * 2.2;
+      const e1 = [Math.cos(ph), 0, Math.sin(ph)], e2 = [-Math.sin(ph), 0, Math.cos(ph)];
+      const p = add3(add3(add3([.38 * e1[0], .32, .38 * e1[2]], mul3(e1, .17 * Math.cos(a))), mul3(e2, .17 * Math.sin(a))), [gauss() * .025, gauss() * .025, gauss() * .025]);
+      B.disc(p, sphere(), .025 + rnd() * .015, null, mix3([1,.55,.45], [1,.35,.6], rnd()), .55);
+    } else if (k < .62) {                        // ruffled oral arms
+      const q = rnd() * 4 | 0, t = rnd(), sp = q * Math.PI / 2 + t * 2.5, rr = .12 + .1 * t;
+      const e = [Math.cos(sp), 0, Math.sin(sp)], side = [-Math.sin(sp), 0, Math.cos(sp)], w = rnd() * 2 - 1;
+      const p = add3(add3([rr * e[0], .05 - t * 2.4, rr * e[2]], mul3(side, w * (.1 + .08 * Math.sin(t * Math.PI)))), mul3(e, .06 * Math.sin(w * 9 + t * 40)));
+      B.disc(p, e, .03 + rnd() * .02, null, mix3([.95,.7,1], [.7,.45,1], t), .1 + .35 * (1 - .5 * t));
+    } else if (k < .90) {                        // tentacles: long needles along the curve
+      const q = rnd() * TN | 0, t = rnd(), p = tent(q, t), tg = norm(add3(tent(q, t + .01), mul3(p, -1)));
+      B.add(p, tg, perp(tg), .05, .006, .006, mul3(mix3([.55,.85,1], [.75,.4,1], t), 1 - .5 * t), .55 * (1 - t * .7));
+    } else if (k < .92) {                        // soft glow
+      const p = bell(rnd(), rnd() * 6.283, .6);
+      B.ball(p, .25 + rnd() * .15, [.3,.4,1], .035);
+    } else {                                     // marine snow
+      B.ball([(rnd() - .5) * 8, -4 + rnd() * 6.5, (rnd() - .5) * 8], .008 + rnd() * .008, [.8,.9,1], .3 + rnd() * .4);
+    }
+  }
+  return finish(B);
+}
+
+/* ---------- scene list ---------- */
+const WORLDS = [
+  { gen: genChaos, cam: [9.5, 1.2, [0,0,0]] },
+  { name: 'Galaxy', gen: genGalaxy, sw: 'radial-gradient(circle,#fff3d6,#8aa6ff 55%,#2a2f80)', cam: [5.4, .95, [0,0,0]],
+    note: '<b>Galaxy.</b> The dust lanes are dark, opaque Gaussians lying in front of glowing ones. No light is computed at draw time: every colour is baked in.' },
+  { name: 'Blossom', gen: genTree, sw: 'radial-gradient(circle,#ffd6e6,#f06b9b 60%,#5a7d2b)', cam: [5.2, 1.4, [0,.1,0]],
+    note: '<b>Blossom.</b> Bark is long needles laid along each branch; petals are flat discs. Pull Splat size down to see the skeleton.' },
+  { name: 'Ringed world', gen: genPlanet, sw: 'radial-gradient(circle,#f5e5c4,#c99a66 55%,#3d2a1d)', cam: [6.4, 1.22, [0,0,0]],
+    note: '<b>Ringed world.</b> The rings are almost two-dimensional splats. The planet\'s shadow on them was painted in when they were made.' },
+  { name: 'Jellyfish', gen: genJelly, sw: 'radial-gradient(circle,#ffc2e8,#9d7bff 55%,#2a3fae)', cam: [6.2, 1.45, [0,-.2,0]],
+    note: '<b>Jellyfish.</b> The bell is see-through because each splat has an opacity near 0.15. That only works if they are re-sorted back to front every frame.' }
+];
+const getWorld = i => WORLDS[i].data || (WORLDS[i].data = WORLDS[i].gen());
+
+/* ---------- renderer ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
+if (!renderer.capabilities.isWebGL2) { document.body.innerHTML = '<div class="err">This demo needs WebGL 2, which this browser did not provide.</div>'; throw 0; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .05, 100);
+camera.position.set(0, 2, 9.5);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .08; controls.autoRotate = true; controls.autoRotateSpeed = .7;
+controls.minDistance = 1.2; controls.maxDistance = 22; controls.enablePan = false;
+
+const aux = new Float32Array(N*4);
+for (let i = 0; i < N; i++) { const d = sphere(), m = .4 + rnd() * .9;
+  aux[i*4] = d[0]*m; aux[i*4+1] = d[1]*m; aux[i*4+2] = d[2]*m; aux[i*4+3] = i / N * .45 + rnd() * .05; }
+const auxTex = new THREE.DataTexture(aux, TW, ROWS, THREE.RGBAFormat, THREE.FloatType);
+auxTex.minFilter = auxTex.magFilter = THREE.NearestFilter; auxTex.needsUpdate = true;
+
+const geo = new THREE.InstancedBufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-2,-2,0, 2,-2,0, 2,2,0, -2,2,0]), 3));
+geo.setIndex([0,1,2, 0,2,3]);
+const order = new Float32Array(N); for (let i = 0; i < N; i++) order[i] = i;
+const orderAttr = new THREE.InstancedBufferAttribute(order, 1); orderAttr.setUsage(THREE.DynamicDrawUsage);
+geo.setAttribute('splatIndex', orderAttr); geo.instanceCount = N;
+
+const chaos = getWorld(0);
+const U = {
+  pA: { value: chaos.tex[0] }, cA1: { value: chaos.tex[1] }, cA2: { value: chaos.tex[2] },
+  pB: { value: chaos.tex[0] }, cB1: { value: chaos.tex[1] }, cB2: { value: chaos.tex[2] },
+  aux: { value: auxTex }, uT: { value: 1 }, uScale: { value: 1 }, uRing: { value: 0 },
+  focal: { value: new THREE.Vector2() }, viewport: { value: new THREE.Vector2() }
+};
+const mat = new THREE.ShaderMaterial({
+  uniforms: U, transparent: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: `
+    uniform highp sampler2D pA, cA1, cA2, pB, cB1, cB2, aux;
+    uniform float uT, uScale; uniform vec2 focal, viewport;
+    attribute float splatIndex;
+    varying vec4 vColor; varying vec2 vPos;
+    vec3 unpack(float f){ int c = int(f); return vec3(float((c >> 16) & 255), float((c >> 8) & 255), float(c & 255)) / 255.; }
+    void main(){
+      int id = int(splatIndex); ivec2 uv = ivec2(id % ${TW}, id / ${TW});
+      vec4 a = texelFetch(pA, uv, 0), b = texelFetch(pB, uv, 0), x = texelFetch(aux, uv, 0);
+      float l = clamp((uT - x.w) / .5, 0., 1.), e = l * l * (3. - 2. * l), s = sin(3.14159265 * e);
+      vec3 p = mix(a.xyz, b.xyz, e) + x.xyz * s;
+      float an = s * 1.4, cs = cos(an), sn = sin(an);
+      p = vec3(p.x * cs - p.z * sn, p.y, p.x * sn + p.z * cs);
+      vec4 c1 = mix(texelFetch(cA1, uv, 0), texelFetch(cB1, uv, 0), e);
+      vec4 c2 = mix(texelFetch(cA2, uv, 0), texelFetch(cB2, uv, 0), e);
+      vec4 cam = modelViewMatrix * vec4(p, 1.);
+      vec4 clip = projectionMatrix * cam;
+      float bound = 1.2 * clip.w;
+      if (c2.z < .004 || cam.z > -.05 || clip.x < -bound || clip.x > bound || clip.y < -bound || clip.y > bound) { gl_Position = vec4(0., 0., 2., 1.); return; }
+      mat3 V = mat3(c1.x, c1.y, c1.z, c1.y, c1.w, c2.x, c1.z, c2.x, c2.y) * (uScale * uScale);
+      float z = cam.z;
+      mat3 J = mat3(focal.x / -z, 0., 0., 0., focal.y / -z, 0., focal.x * cam.x / (z * z), focal.y * cam.y / (z * z), 0.);
+      mat3 T = J * mat3(modelViewMatrix);
+      mat3 cv = T * V * transpose(T);
+      float A = cv[0][0] + .3, B = cv[0][1], C = cv[1][1] + .3;
+      float mid = .5 * (A + C), rad = length(vec2(.5 * (A - C), B));
+      float l1 = mid + rad, l2 = max(mid - rad, .1);
+      vec2 d = abs(B) < 1e-7 ? (A >= C ? vec2(1., 0.) : vec2(0., 1.)) : normalize(vec2(B, l1 - A));
+      vec2 maj = min(sqrt(2. * l1), 1024.) * d, mnr = min(sqrt(2. * l2), 1024.) * vec2(-d.y, d.x);
+      vColor = vec4(mix(unpack(a.w), unpack(b.w), e) * (1. + .7 * s), c2.z);
+      vPos = position.xy;
+      gl_Position = vec4(clip.xy / clip.w + (position.x * maj + position.y * mnr) * 2. / viewport, clip.z / clip.w, 1.);
+    }`,
+  fragmentShader: `
+    uniform float uRing;
+    varying vec4 vColor; varying vec2 vPos;
+    void main(){
+      float A = dot(vPos, vPos); if (A > 4.) discard;
+      float g = exp(-A) * vColor.a; vec3 col = vColor.rgb;
+      if (uRing > .5) { float r = sqrt(A), w = fwidth(r);
+        float ring = 1. - smoothstep(0., 1.5 * w, abs(r - 1.));
+        g = max(g * .12, ring * .85 * clamp(vColor.a * 3., 0., 1.)); col = mix(col, vec3(1.), .2); }
+      if (g < .004) discard;
+      gl_FragColor = vec4(col * g, g);
+    }`
+});
+const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; scene.add(mesh);
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  const dk = document.querySelector('.dock').getBoundingClientRect().height + 16;
+  camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(dk * .45), innerWidth, innerHeight);   // centre the scene above the dock
+  camera.updateProjectionMatrix();
+  const v = renderer.getDrawingBufferSize(new THREE.Vector2());
+  U.viewport.value.copy(v);
+  U.focal.value.set(camera.projectionMatrix.elements[0] * v.x / 2, camera.projectionMatrix.elements[5] * v.y / 2);
+}
+addEventListener('resize', resize); resize();
+
+const fit = () => Math.min(1.75, Math.max(1, .8 / camera.aspect));   // portrait screens: step back so the whole world fits
+
+/* ---------- depth sort: 16-bit counting sort, back to front ---------- */
+const depth = new Float32Array(N), keys = new Uint16Array(N), counts = new Uint32Array(65536);
+let from = chaos, to = chaos, sortMs = 0;
+function sort() {
+  const t0 = performance.now(), m = camera.matrixWorldInverse.elements;
+  const m2 = m[2], m6 = m[6], m10 = m[10], m14 = m[14], A = from.P, Bp = to.P, t = U.uT.value;
+  let lo = Infinity, hi = -Infinity;
+  if (from === to || t >= 1) {
+    for (let i = 0, o = 0; i < N; i++, o += 4) { const z = m2*Bp[o] + m6*Bp[o+1] + m10*Bp[o+2] + m14; depth[i] = z; if (z < lo) lo = z; if (z > hi) hi = z; }
+  } else {
+    for (let i = 0, o = 0; i < N; i++, o += 4) {
+      let l = (t - aux[o+3]) / .5; l = l < 0 ? 0 : l > 1 ? 1 : l;
+      const e = l*l*(3-2*l), s = Math.sin(Math.PI * e), an = s * 1.4, cs = Math.cos(an), sn = Math.sin(an);
+      const x = A[o] + (Bp[o] - A[o]) * e + aux[o] * s, y = A[o+1] + (Bp[o+1] - A[o+1]) * e + aux[o+1] * s, zz = A[o+2] + (Bp[o+2] - A[o+2]) * e + aux[o+2] * s;
+      const z = m2*(x*cs - zz*sn) + m6*y + m10*(x*sn + zz*cs) + m14; depth[i] = z; if (z < lo) lo = z; if (z > hi) hi = z;
+    }
+  }
+  const sc = 65535 / Math.max(1e-6, hi - lo); counts.fill(0);
+  for (let i = 0; i < N; i++) { const k = (depth[i] - lo) * sc | 0; keys[i] = k; counts[k]++; }
+  for (let i = 1; i < 65536; i++) counts[i] += counts[i-1];
+  for (let i = N - 1; i >= 0; i--) order[--counts[keys[i]]] = i;
+  orderAttr.needsUpdate = true;
+  sortMs = lerp(sortMs, performance.now() - t0, .1);
+}
+
+/* ---------- morphing, camera, tour ---------- */
+let cur = 0, morph = null, pending = null, tourAt = Infinity;
+const tour = document.getElementById('tour'), ring = document.getElementById('ring');
+const note = document.getElementById('note'), stats = document.getElementById('stats');
+const sceneBox = document.getElementById('scenes');
+WORLDS.forEach((w, i) => { if (!i) return;
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'w' + i; b.setAttribute('aria-pressed', 'false');
+  const s = document.createElement('span'); s.className = 'sw'; s.style.background = w.sw;
+  b.append(s, document.createTextNode(w.name));
+  b.onclick = () => { setTour(false); goTo(i); };
+  sceneBox.append(b);
+});
+function setPressed() { WORLDS.forEach((w, i) => { if (i) document.getElementById('w' + i).setAttribute('aria-pressed', String(i === (pending ?? (morph ? morph.k : cur)))); }); }
+function goTo(k) {
+  if (morph) { pending = k; setPressed(); return; }
+  if (k === cur) return;
+  const target = getWorld(k);
+  from = getWorld(cur); to = target;
+  U.pA.value = from.tex[0]; U.cA1.value = from.tex[1]; U.cA2.value = from.tex[2];
+  U.pB.value = to.tex[0]; U.cB1.value = to.tex[1]; U.cB2.value = to.tex[2];
+  U.uT.value = 0;
+  const off = camera.position.clone().sub(controls.target), sp = new THREE.Spherical().setFromVector3(off);
+  morph = { k, start: performance.now(), r0: sp.radius, p0: sp.phi, t0: controls.target.clone(), cam: WORLDS[k].cam };
+  note.innerHTML = WORLDS[k].note; setPressed(); tourAt = Infinity;
+}
+function finishMorph() {
+  cur = morph.k; from = to; morph = null; U.uT.value = 1;
+  U.pA.value = U.pB.value; U.cA1.value = U.cB1.value; U.cA2.value = U.cB2.value;
+  if (pending != null) { const p = pending; pending = null; if (p !== cur) { goTo(p); return; } }
+  setPressed();
+  tourAt = performance.now() + TOUR_WAIT;
+  const nx = cur % 4 + 1; if (!WORLDS[nx].data) setTimeout(() => getWorld(nx), 400);   // build the next world while you look
+}
+function setTour(on) { tour.setAttribute('aria-pressed', String(on)); if (on && !morph) tourAt = performance.now() + 2500; }
+tour.onclick = () => setTour(tour.getAttribute('aria-pressed') !== 'true');
+ring.onclick = () => { const on = ring.getAttribute('aria-pressed') !== 'true'; ring.setAttribute('aria-pressed', String(on)); U.uRing.value = on ? 1 : 0; };
+const size = document.getElementById('size'), sizeOut = document.getElementById('sizeOut');
+let sizeTarget = 1;
+size.oninput = () => { sizeTarget = +size.value; sizeOut.textContent = sizeTarget.toFixed(2) + '×'; };
+addEventListener('keydown', e => { const k = +e.key; if (k >= 1 && k <= 4) { setTour(false); goTo(k); } });
+renderer.domElement.addEventListener('pointerdown', () => { controls.autoRotate = false; clearTimeout(window.__ar); });
+renderer.domElement.addEventListener('pointerup', () => { window.__ar = setTimeout(() => controls.autoRotate = true, 4000); });
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) controls.autoRotateSpeed = .15;
+
+/* ---------- loop ---------- */
+const lastM = new Float32Array(16); let frames = 0, fpsT = performance.now(), fps = 0;
+const visible = w => w.used.toLocaleString('en-US');
+function frame(now) {
+  if (morph) {
+    const t = Math.min(1, (now - morph.start) / DUR); U.uT.value = t;
+    const ce = sstep(0, 1, Math.min(1, t * 1.4)), [r0, p1, tg] = morph.cam, r1 = r0 * fit();
+    const off = camera.position.clone().sub(controls.target), sp = new THREE.Spherical().setFromVector3(off);
+    sp.radius = lerp(morph.r0, r1, ce); sp.phi = lerp(morph.p0, p1, ce);
+    controls.target.set(lerp(morph.t0.x, tg[0], ce), lerp(morph.t0.y, tg[1], ce), lerp(morph.t0.z, tg[2], ce));
+    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp));
+    if (t >= 1) finishMorph();
+  } else if (tour.getAttribute('aria-pressed') === 'true' && now > tourAt) goTo(cur % 4 + 1);
+  U.uScale.value = lerp(U.uScale.value, sizeTarget, .15);
+  controls.update();
+  camera.updateMatrixWorld();
+  const e = camera.matrixWorldInverse.elements; let moved = !!morph;
+  for (let i = 0; i < 16; i++) if (Math.abs(e[i] - lastM[i]) > 1e-5) { moved = true; lastM[i] = e[i]; }
+  if (moved) sort();
+  renderer.render(scene, camera);
+  frames++; if (now - fpsT > 500) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now;
+    const w = morph ? to : getWorld(cur);
+    stats.innerHTML = `<b>${visible(w)}</b> splats<br><b>${fps.toFixed(0)}</b> fps<br>sort <b>${sortMs.toFixed(1)}</b> ms`; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+setTimeout(() => goTo(1), 300);
+}
+</script>
+</body>
+</html>
