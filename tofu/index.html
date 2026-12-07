@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-kk32xcw6.css"><script type="module" crossorigin src="./chunk-yr5y35r8.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-2ca4g6bk.css"><script type="module" crossorigin src="./chunk-ffrsxvm2.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -36,7 +36,7 @@
 
     <nav class="demo-toc t-cluster" aria-label="Sections">
       <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#motion">Motion</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
-      <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
+      <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#dictation">Dictation</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
       <a href="#cards">Cards</a> <a href="#lists">Lists</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
       <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
       <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a> <a href="#bar">The bar</a> <a href="#frame">The frame</a>
@@ -184,6 +184,27 @@
           <input class="t-input" placeholder="Paste a link" aria-label="Link">
           <button class="t-btn primary">Add</button>
         </form>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="dictation">
+      <h2 class="t-section-title">Dictation</h2>
+      <p><code>&lt;tofu-dictate for="…"&gt;</code> types what you say into a box, at its cursor. The app gives it a <code>source</code>, a speech service's client, from script; with none, or on a page that is not https, it is hidden. These use pretend sources that need no microphone: the first hears a few sentences, the second loses its connection.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <div class="t-field">
+          <label class="t-label" for="dictate-note">Note</label>
+          <textarea class="t-textarea" id="dictate-note" placeholder="Press the mic and say something"></textarea>
+          <div class="t-cluster"><tofu-dictate for="dictate-note" id="dictate-ok"></tofu-dictate><span class="t-muted">Press to start, press again to stop.</span></div>
+        </div>
+        <div class="t-inline">
+          <input class="t-input" id="dictate-line" placeholder="Hold the mic to speak" aria-label="Message">
+          <tofu-dictate for="dictate-line" mode="hold" size="small" id="dictate-hold"></tofu-dictate>
+        </div>
+        <div class="t-inline">
+          <input class="t-input" id="dictate-bad" placeholder="This one fails after a moment" aria-label="Title">
+          <tofu-dictate for="dictate-bad" id="dictate-fail"></tofu-dictate>
+          <tofu-dictate for="dictate-bad" id="dictate-off" disabled></tofu-dictate>
+        </div>
       </div></div>
     </section>
 
