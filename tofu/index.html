@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-2ca4g6bk.css"><script type="module" crossorigin src="./chunk-ffrsxvm2.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-9gtkvqvy.css"><script type="module" crossorigin src="./chunk-gqfcerzt.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -189,16 +189,28 @@
 
     <section class="demo-section" id="dictation">
       <h2 class="t-section-title">Dictation</h2>
-      <p><code>&lt;tofu-dictate for="…"&gt;</code> types what you say into a box, at its cursor. The app gives it a <code>source</code>, a speech service's client, from script; with none, or on a page that is not https, it is hidden. These use pretend sources that need no microphone: the first hears a few sentences, the second loses its connection.</p>
+      <p><code>&lt;tofu-dictate for="…"&gt;</code> types what you say into a box, at its cursor. The app gives it a <code>source</code>, a speech service's client, from script; with none, or on a page that is not https, it is hidden. While it records, <code>effect</code> picks how it shows you are speaking: <code>dot</code> (the default), <code>halo</code>, <code>blob</code>, <code>liquid</code> or <code>ring</code>, which follow how loud you are. These use pretend sources that need no microphone.</p>
       <div class="ex"><div class="ex-live t-stack">
         <div class="t-field">
           <label class="t-label" for="dictate-note">Note</label>
           <textarea class="t-textarea" id="dictate-note" placeholder="Press the mic and say something"></textarea>
-          <div class="t-cluster"><tofu-dictate for="dictate-note" id="dictate-ok"></tofu-dictate><span class="t-muted">Press to start, press again to stop.</span></div>
+          <div class="t-cluster"><tofu-dictate for="dictate-note" id="dictate-ok" effect="halo"></tofu-dictate><span class="t-muted">Press to start, press again to stop.</span></div>
         </div>
         <div class="t-inline">
-          <input class="t-input" id="dictate-line" placeholder="Hold the mic to speak" aria-label="Message">
-          <tofu-dictate for="dictate-line" mode="hold" size="small" id="dictate-hold"></tofu-dictate>
+          <input class="t-input" id="dictate-line-2" placeholder="Ring" aria-label="Ring">
+          <tofu-dictate for="dictate-line-2" id="dictate-ring" effect="ring"></tofu-dictate>
+        </div>
+        <div class="t-inline">
+          <input class="t-input" id="dictate-line-3" placeholder="Blob" aria-label="Blob">
+          <tofu-dictate for="dictate-line-3" id="dictate-blob" effect="blob"></tofu-dictate>
+        </div>
+        <div class="t-inline">
+          <input class="t-input" id="dictate-line-4" placeholder="Liquid" aria-label="Liquid">
+          <tofu-dictate for="dictate-line-4" id="dictate-liquid" effect="liquid"></tofu-dictate>
+        </div>
+        <div class="t-inline">
+          <input class="t-input" id="dictate-line" placeholder="Hold the mic to speak (this source gives no loudness, so it pulses)" aria-label="Message">
+          <tofu-dictate for="dictate-line" mode="hold" size="small" effect="halo" id="dictate-hold"></tofu-dictate>
         </div>
         <div class="t-inline">
           <input class="t-input" id="dictate-bad" placeholder="This one fails after a moment" aria-label="Title">
@@ -206,6 +218,16 @@
           <tofu-dictate for="dictate-bad" id="dictate-off" disabled></tofu-dictate>
         </div>
       </div></div>
+      <div class="t-cluster">
+        <span class="t-muted">The note's effect:</span>
+        <div class="t-seg small" role="group" aria-label="Effect" id="dictate-effect">
+          <button type="button" data-effect="dot" aria-pressed="false">Dot</button>
+          <button type="button" data-effect="halo" aria-pressed="true">Halo</button>
+          <button type="button" data-effect="blob" aria-pressed="false">Blob</button>
+          <button type="button" data-effect="liquid" aria-pressed="false">Liquid</button>
+          <button type="button" data-effect="ring" aria-pressed="false">Ring</button>
+        </div>
+      </div>
     </section>
 
     <section class="demo-section" id="switches">
