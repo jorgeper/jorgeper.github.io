@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-9gtkvqvy.css"><script type="module" crossorigin src="./chunk-h4rr77a3.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-2wq6dpc9.css"><script type="module" crossorigin src="./chunk-attcabja.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -31,18 +31,19 @@
   <main class="t-page">
     <header class="t-page-head">
       <h1 class="t-page-title">Files</h1>
-      <p class="t-page-sub">A sample file list: choose several, upload, page through 47 files, and press a file's info button for its details. Nothing is saved.</p>
+      <p class="t-page-sub">A sample file list: press the pencil to choose several, upload, page through 47 files, and press a file's info button for its details, where the pencil edits that file. Nothing is saved.</p>
     </header>
 
     <div class="t-stack">
       <div class="t-inline">
         <input class="t-input" id="search" type="search" placeholder="Search files" aria-label="Search files">
         <button class="t-btn primary" type="button" id="upload"><tofu-icon name="upload"></tofu-icon> Upload</button>
+        <button class="t-btn icon quiet" type="button" id="edit" aria-label="Edit files"><tofu-icon name="edit"></tofu-icon></button>
       </div>
       <div class="t-cluster">
         <span class="t-range" id="range"></span>
         <span class="t-spacer"></span>
-        <label class="t-check t-range"><input type="checkbox" id="all"> Choose all on this page</label>
+        <label class="t-check t-range" id="all-wrap" hidden><input type="checkbox" id="all"> Choose all on this page</label>
       </div>
       <ul class="t-list" id="list" aria-label="Files"></ul>
       <div class="t-empty" id="empty" hidden>
@@ -51,17 +52,28 @@
         Try other words.
       </div>
       <div class="t-selbar" id="selbar" hidden>
-        <span id="chosen">1 selected</span>
+        <span data-count></span>
         <span class="t-spacer"></span>
-        <button class="t-btn small" type="button" id="download"><tofu-icon name="download"></tofu-icon> Download</button>
-        <button class="t-btn small danger" type="button" id="delete">Delete</button>
+        <button class="t-btn small" type="button" id="rename" data-one>Rename</button>
+        <button class="t-btn small" type="button" id="download" data-some><tofu-icon name="download"></tofu-icon> Download</button>
+        <button class="t-btn small danger" type="button" id="delete" data-some>Delete</button>
       </div>
       <nav class="t-pager" id="pager" aria-label="Pages"></nav>
     </div>
   </main>
 </tofu-shell>
 <dialog class="t-dialog" id="details" aria-labelledby="details-title">
-  <h2 class="t-dialog-title" id="details-title"></h2>
+  <div class="t-cluster">
+    <h2 class="t-dialog-title" id="details-title"></h2>
+    <span class="t-spacer"></span>
+    <button class="t-btn icon quiet" type="button" popovertarget="file-menu" aria-label="Edit this file"><tofu-icon name="edit"></tofu-icon></button>
+    <div class="t-menu" id="file-menu" popover role="menu">
+      <button class="t-menu-item" type="button" role="menuitem" id="file-rename">Rename…</button>
+      <button class="t-menu-item" type="button" role="menuitem" id="file-download">Download</button>
+      <div class="t-menu-sep"></div>
+      <button class="t-menu-item danger" type="button" role="menuitem" id="file-delete">Delete…</button>
+    </div>
+  </div>
   <div class="t-stack">
     <dl class="t-details" id="details-list"></dl>
     <div class="t-field">
