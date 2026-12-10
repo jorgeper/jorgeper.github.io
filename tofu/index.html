@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tofu · Components</title>
 <script>try{var d=document.documentElement,t=localStorage.getItem("tofu-theme"),m=localStorage.getItem("tofu-motion");if(t==="light"||t==="dark")d.dataset.theme=t;if(m==="full"||m==="reduced"||m==="off")d.dataset.motion=m}catch(e){}</script>
-<link rel="icon" href="./icon-mk73r0nx.svg" type="image/svg+xml">
+<link rel="icon" href="./icon-awsg7ft6.svg" type="image/svg+xml">
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-2wq6dpc9.css"><script type="module" crossorigin src="./chunk-xevax5wh.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-k0qdgyjw.css"><script type="module" crossorigin src="./chunk-8nhk0b9f.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -37,7 +37,7 @@
     <nav class="demo-toc t-cluster" aria-label="Sections">
       <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#motion">Motion</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
       <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#dictation">Dictation</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
-      <a href="#cards">Cards</a> <a href="#lists">Lists</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
+      <a href="#cards">Cards</a> <a href="#lists">Lists</a> <a href="#tree">Tree</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
       <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
       <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a> <a href="#bar">The bar</a> <a href="#frame">The frame</a>
     </nav>
@@ -334,6 +334,33 @@
           <button class="t-btn small" type="button"><tofu-icon name="download"></tofu-icon> Download</button>
           <button class="t-btn small danger" type="button">Delete</button>
         </div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="tree">
+      <h2 class="t-section-title">Tree</h2>
+      <p><code>&lt;tofu-tree&gt;</code>: rows that hold rows. A folder opens in place, and what is in it is asked of the app when it is first opened (<code>tree.load</code>), so tofu knows nothing of files. Here: a slow folder, an empty one, a long one that comes twenty rows at a time, and one that fails the first time. Up, down, left and right move in it, and typing a letter goes to the next row that starts with it.</p>
+      <div class="ex"><div class="ex-live">
+        <tofu-tree id="tree-files" label="Files"></tofu-tree>
+        <p class="t-range" id="tree-opened">Press a file to open it.</p>
+      </div></div>
+      <p>A picker, with <code>choose="one"</code>: a press on a row chooses it, and its chevron or a double press opens it. The app gives it folders only, and makes a new one in <code>tree.folder</code>, the folder in front.</p>
+      <div class="ex"><div class="ex-live">
+        <tofu-tree id="tree-pick" label="Folders" choose="one"></tofu-tree>
+        <div class="t-cluster">
+          <span class="t-range" id="tree-picked">No folder chosen.</span>
+          <span class="t-spacer"></span>
+          <button class="t-btn small" type="button" id="tree-new"><tofu-icon name="add"></tofu-icon> New folder</button>
+        </div>
+      </div></div>
+      <p>Several, with <code>choose="many"</code>: each row has the round circle a list being edited has. A row marked <code>disabled</code> can be opened and not chosen.</p>
+      <div class="ex"><div class="ex-live">
+        <tofu-tree id="tree-many" label="Files" choose="many"></tofu-tree>
+        <p class="t-range" id="tree-many-count">None chosen.</p>
+      </div></div>
+      <p>Where it is narrow, a phone or a small dialog, it shows one folder at a time with the way back on top: the same rows and the same keys. <code>view="column"</code> or <code>view="tree"</code> picks one whatever the width.</p>
+      <div class="ex"><div class="ex-live">
+        <tofu-tree id="tree-column" label="Files" view="column"></tofu-tree>
       </div></div>
     </section>
 

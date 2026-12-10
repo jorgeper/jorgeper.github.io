@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tofu · Files</title>
 <script>try{var d=document.documentElement,t=localStorage.getItem("tofu-theme"),m=localStorage.getItem("tofu-motion");if(t==="light"||t==="dark")d.dataset.theme=t;if(m==="full"||m==="reduced"||m==="off")d.dataset.motion=m}catch(e){}</script>
-<link rel="icon" href="./icon-mk73r0nx.svg" type="image/svg+xml">
+<link rel="icon" href="./icon-awsg7ft6.svg" type="image/svg+xml">
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-2wq6dpc9.css"><script type="module" crossorigin src="./chunk-attcabja.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-k0qdgyjw.css"><script type="module" crossorigin src="./chunk-qse4x0ye.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -31,7 +31,7 @@
   <main class="t-page">
     <header class="t-page-head">
       <h1 class="t-page-title">Files</h1>
-      <p class="t-page-sub">A sample file list: press the pencil to choose several, upload, page through 47 files, and press a file's info button for its details, where the pencil edits that file. Nothing is saved.</p>
+      <p class="t-page-sub">A sample file list: press the pencil to choose several (and move them to a folder picked from a tree), upload, page through 47 files, and press a file's info button for its details, where the pencil edits that file. Nothing is saved.</p>
     </header>
 
     <div class="t-stack">
@@ -55,6 +55,7 @@
         <span data-count></span>
         <span class="t-spacer"></span>
         <button class="t-btn small" type="button" id="rename" data-one>Rename</button>
+        <button class="t-btn small" type="button" id="move" data-some><tofu-icon name="folder"></tofu-icon> Move</button>
         <button class="t-btn small" type="button" id="download" data-some><tofu-icon name="download"></tofu-icon> Download</button>
         <button class="t-btn small danger" type="button" id="delete" data-some>Delete</button>
       </div>
@@ -85,6 +86,17 @@
     </div>
   </div>
   <div class="t-dialog-acts"><button class="t-btn primary" type="button" id="details-close">Done</button></div>
+</dialog>
+<dialog class="t-dialog" id="move-to" aria-labelledby="move-title">
+  <h2 class="t-dialog-title" id="move-title">Move to</h2>
+  <div class="t-stack">
+    <tofu-tree id="move-tree" label="Folders" choose="one"></tofu-tree>
+    <span class="t-range" id="move-where">Choose a folder.</span>
+  </div>
+  <div class="t-dialog-acts">
+    <button class="t-btn" type="button" id="move-cancel">Cancel</button>
+    <button class="t-btn primary" type="button" id="move-ok" disabled>Move here</button>
+  </div>
 </dialog>
 </body>
 </html>
