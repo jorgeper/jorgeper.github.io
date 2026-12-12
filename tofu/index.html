@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-k0qdgyjw.css"><script type="module" crossorigin src="./chunk-8k2d8b6z.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-6nr1fsf7.css"><script type="module" crossorigin src="./chunk-xs17frdf.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -39,7 +39,7 @@
       <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#dictation">Dictation</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
       <a href="#cards">Cards</a> <a href="#lists">Lists</a> <a href="#tree">Tree</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
       <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
-      <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a> <a href="#bar">The bar</a> <a href="#frame">The frame</a>
+      <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a> <a href="#pickers">Picker and viewer</a> <a href="#bar">The bar</a> <a href="#frame">The frame</a>
     </nav>
 
     <section class="demo-section" id="colors">
@@ -117,6 +117,13 @@
         <button class="t-btn quiet" type="button">More</button>
         <button class="t-btn quiet danger" type="button">Remove</button>
       </div></div>
+      <p>Something dangerous that will still be asked about is <code>risk</code>: red words on the plain button. The filled red one is for the dialog that confirms.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-btn primary" type="button">Open</button>
+        <button class="t-btn" type="button">Pause</button>
+        <button class="t-btn risk" type="button">Remove</button>
+        <button class="t-btn small risk" type="button">Stop</button>
+      </div></div>
       <div class="ex"><div class="ex-live t-cluster">
         <button class="t-btn small primary" type="button">Small</button>
         <button class="t-btn small" type="button">Copy</button>
@@ -139,6 +146,11 @@
           <button type="button" aria-pressed="false">Raw</button>
           <button type="button" aria-pressed="true">Preview</button>
         </div>
+      </div>
+      <div class="t-seg fill" role="group" aria-label="Which files" style="margin-top: var(--t-3)">
+        <button type="button" aria-pressed="true">Recent</button>
+        <button type="button" aria-pressed="false">Shared</button>
+        <button type="button" aria-pressed="false">All</button>
       </div></div>
     </section>
 
@@ -266,6 +278,15 @@
         <span class="t-dot danger"></span> Down
         <span class="t-dot"></span> Off
       </div></div>
+      <p>The states of something that runs, and a count of what waits for you.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <span class="t-dot busy"></span> Working
+        <span class="t-dot warn"></span> Waiting
+        <span class="t-dot done"></span> Done
+        <span class="t-dot danger"></span> Failed
+        <span class="t-count">1</span>
+        <span class="t-count">12</span>
+      </div></div>
       <div class="ex"><div class="ex-live t-cluster">
         <span class="t-avatar">AL</span>
         <span class="t-avatar large">GH</span>
@@ -319,6 +340,23 @@
             <span class="t-item-main"><span class="t-item-title">notes.md</span><span class="t-item-sub">12 KB</span></span>
             <span class="t-item-end">09:14</span>
           </li>
+        </ul>
+      </div></div>
+      <p><code>.t-list.pictures</code>: rows that start with a picture to look at, larger than a mark and fitted whole.</p>
+      <div class="ex"><div class="ex-live">
+        <ul class="t-list pictures">
+          <li class="t-item"><span class="t-item-lead"><svg viewBox="0 0 40 30" width="56" height="42" aria-hidden="true"><rect width="40" height="30" rx="4" fill="hsl(215 60% 60%)"/><circle cx="29" cy="9" r="5" fill="hsl(48 95% 75%)"/><path d="M0 30l13-14 9 9 6-5 12 10z" fill="hsl(215 40% 30%)"/></svg></span><span class="t-item-main"><span class="t-item-title">Morning</span><span class="t-item-sub">Taken at the lake, before anyone was up</span></span></li>
+          <li class="t-item"><span class="t-item-lead"><svg viewBox="0 0 40 30" width="56" height="42" aria-hidden="true"><rect width="40" height="30" rx="4" fill="hsl(20 60% 60%)"/><circle cx="29" cy="9" r="5" fill="hsl(48 95% 75%)"/><path d="M0 30l13-14 9 9 6-5 12 10z" fill="hsl(20 40% 30%)"/></svg></span><span class="t-item-main"><span class="t-item-title">Evening</span><span class="t-item-sub">The same place, twelve hours later</span></span></li>
+        </ul>
+      </div></div>
+      <p>A row can lead with a state dot, carry labels at the end of its second line, and end with a count. A list with more to show ends in a row that shows it.</p>
+      <div class="ex"><div class="ex-live">
+        <h3 class="t-group-title">Running <small>3</small></h3>
+        <ul class="t-list">
+          <li><a class="t-item" href="#lists"><span class="t-item-lead"><span class="t-dot busy"></span></span><span class="t-item-main"><span class="t-item-title">Back up the photos</span><span class="t-item-sub">Working · 12 min <span class="t-chip muted">nightly</span></span></span><span class="t-item-end"><tofu-icon name="chevron-right"></tofu-icon></span></a></li>
+          <li><a class="t-item" href="#lists"><span class="t-item-lead"><span class="t-dot warn"></span></span><span class="t-item-main"><span class="t-item-title">Import from the old disk</span><span class="t-item-sub">Waiting for you</span></span><span class="t-item-end"><span class="t-count">1</span><tofu-icon name="chevron-right"></tofu-icon></span></a></li>
+          <li><a class="t-item past" href="#lists"><span class="t-item-lead"><span class="t-dot done"></span></span><span class="t-item-main"><span class="t-item-title">Rebuild the thumbnails</span><span class="t-item-sub">Done · 3 min</span></span><span class="t-item-end"><tofu-icon name="chevron-right"></tofu-icon></span></a></li>
+          <li><button class="t-item more" type="button">Show 20 more</button></li>
         </ul>
       </div></div>
       <p>Choosing several: a checkbox leads each row, and a bar says how many are chosen and what can be done to them.</p>
@@ -477,6 +515,14 @@
           </div>
           <p class="t-group-foot">A line under a group says what its settings do.</p>
         </section>
+        <section class="t-group">
+          <h3 class="t-group-title"><tofu-icon name="lock"></tofu-icon>Set by the server <small>2</small></h3>
+          <dl class="t-details">
+            <div><dt>Address</dt><dd>photos.example.net</dd></div>
+            <div><dt>Uploads at once</dt><dd>4</dd></div>
+          </dl>
+          <p class="t-group-foot">A title can carry a count, and an icon such as a lock over what cannot be changed here.</p>
+        </section>
       </div></div>
     </section>
 
@@ -543,6 +589,82 @@
           <button class="t-menu-item" type="button" role="menuitem">Duplicate</button>
           <div class="t-menu-sep"></div>
           <button class="t-menu-item danger" type="button" role="menuitem">Delete</button>
+        </div>
+      </div></div>
+      <p>An item can lead with an icon. A menu whose button is at the bottom of the screen opens over it.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-btn" type="button" popovertarget="demo-menu-icons">With icons</button>
+        <div class="t-menu" id="demo-menu-icons" popover role="menu">
+          <button class="t-menu-item" type="button" role="menuitem"><tofu-icon name="edit"></tofu-icon>Rename</button>
+          <button class="t-menu-item" type="button" role="menuitem"><tofu-icon name="archive"></tofu-icon>Archive</button>
+          <div class="t-menu-sep"></div>
+          <button class="t-menu-item danger" type="button" role="menuitem"><tofu-icon name="delete"></tofu-icon>Delete</button>
+        </div>
+      </div></div>
+      <p>A menu can start with a strip of things to press, <code>.t-menu-strip</code> (the one chosen has <code>aria-pressed="true"</code>), and end on a grey line, <code>.t-menu-note</code>.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-btn" type="button" popovertarget="demo-menu-strip">With a strip</button>
+        <div class="t-menu" id="demo-menu-strip" popover role="menu">
+          <div class="t-menu-strip" role="group" aria-label="Mark it">
+            <button type="button" aria-pressed="false" aria-label="Heart">❤️</button>
+            <button type="button" aria-pressed="true" aria-label="Thumbs up">👍</button>
+            <button type="button" aria-pressed="false" aria-label="Laugh">😂</button>
+            <button type="button" aria-pressed="false" aria-label="Done">✅</button>
+            <button type="button" aria-label="Another"><tofu-icon name="add" size="20"></tofu-icon></button>
+          </div>
+          <div class="t-menu-sep"></div>
+          <button class="t-menu-item" type="button" role="menuitem"><tofu-icon name="copy"></tofu-icon>Copy</button>
+          <button class="t-menu-item" type="button" role="menuitem"><tofu-icon name="edit"></tofu-icon>Rename</button>
+          <div class="t-menu-sep"></div>
+          <div class="t-menu-note">Changed today at 10:42</div>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="pickers">
+      <h2 class="t-section-title">A picker and a viewer</h2>
+      <p><code>pick()</code> shows many small things to choose one from, on a sheet, in titled groups, with a search box. The app says what there is for what is typed; the promise is the one pressed, or null.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-btn" type="button" id="demo-pick">Choose a symbol</button>
+      </div></div>
+      <p><code>viewImage()</code> shows a picture over the whole screen under a toolbar: its name, Download, Close. A press anywhere, or Escape, closes it.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <button class="t-btn" type="button" id="demo-view">Show a picture</button>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="toolbar">
+      <h2 class="t-section-title">Toolbar and find row</h2>
+      <p>The one row under a page's head. On the left a few words that say what is here: a count or a path, never a sentence. On the right icon buttons, three at most, with anything more in a menu behind the last. A page with a long list has a find row under it: a search box with sorting as one icon and its menu, or a segmented control that filters.</p>
+      <div class="ex"><div class="ex-live demo-frame">
+        <div class="t-frame-head"><button class="t-frame-back" type="button"><tofu-icon name="chevron-left"></tofu-icon><span>Albums</span></button><h3 class="t-frame-title"><span>Holiday</span></h3></div>
+        <div class="t-toolbar">
+          <span class="t-toolbar-words">214 photos · shared with 3</span>
+          <button class="t-btn icon" type="button" aria-label="Add photos"><tofu-icon name="add"></tofu-icon></button>
+          <button class="t-btn icon" type="button" aria-label="Edit"><tofu-icon name="edit"></tofu-icon></button>
+          <button class="t-btn icon" type="button" aria-label="More" popovertarget="demo-toolbar-more"><tofu-icon name="more"></tofu-icon></button>
+          <div class="t-menu" id="demo-toolbar-more" popover role="menu">
+            <button class="t-menu-item" type="button" role="menuitem"><tofu-icon name="download"></tofu-icon>Download all</button>
+            <button class="t-menu-item" type="button" role="menuitem"><tofu-icon name="share"></tofu-icon>Share</button>
+          </div>
+        </div>
+        <div class="t-find">
+          <label class="t-find-box"><tofu-icon name="search" size="16"></tofu-icon><input type="search" placeholder="Find a photo" aria-label="Find a photo"></label>
+          <button class="t-btn icon" type="button" aria-label="Sort" popovertarget="demo-toolbar-sort"><tofu-icon name="sort"></tofu-icon></button>
+          <div class="t-menu" id="demo-toolbar-sort" popover role="menu">
+            <button class="t-menu-item" type="button" role="menuitem" aria-current="true">Newest first</button>
+            <button class="t-menu-item" type="button" role="menuitem">Oldest first</button>
+            <button class="t-menu-item" type="button" role="menuitem">By name</button>
+          </div>
+        </div>
+      </div></div>
+      <div class="ex"><div class="ex-live demo-frame">
+        <div class="t-toolbar">
+          <span class="t-toolbar-words"><b>Holiday</b> · <a href="#toolbar">Back to all albums</a></span>
+          <button class="t-btn icon" type="button" aria-label="Edit" aria-pressed="true"><tofu-icon name="edit"></tofu-icon></button>
+        </div>
+        <div class="t-find">
+          <div class="t-seg" role="group" aria-label="Show"><button type="button" class="on">Mine</button><button type="button">Shared</button><button type="button">All</button></div>
         </div>
       </div></div>
     </section>
