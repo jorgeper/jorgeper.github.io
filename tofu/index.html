@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-jjg3khjy.css"><script type="module" crossorigin src="./chunk-wtx0hgpv.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-sq75xe6s.css"><script type="module" crossorigin src="./chunk-32saf912.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -35,7 +35,7 @@
     </header>
 
     <nav class="demo-toc t-cluster" aria-label="Sections">
-      <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#motion">Motion</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
+      <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#motion">Motion</a> <a href="#density">Density</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
       <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#dictation">Dictation</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
       <a href="#cards">Cards</a> <a href="#lists">Lists</a> <a href="#tree">Tree</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
       <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
@@ -90,6 +90,18 @@
           <button class="t-btn" type="button" id="motion-dialog">Open a dialog</button>
         </div>
         <div class="t-stack" id="motion-cards"></div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="density">
+      <h2 class="t-section-title">Density</h2>
+      <p>How much room there is around things. <code>&lt;html data-density="compact"&gt;</code> gives three quarters of the usual room and <code>"dense"</code> a little over half, to fit more on the screen: every space token, padding, margin and gap shrinks, and rows with them down to 34px. Type and icons stay as they are. The app keeps the choice. Try it on this page.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <div class="t-seg" role="group" aria-label="Density" id="density-seg">
+          <button type="button" data-density-choice="normal" aria-pressed="true">Normal</button>
+          <button type="button" data-density-choice="compact" aria-pressed="false">Compact</button>
+          <button type="button" data-density-choice="dense" aria-pressed="false">Dense</button>
+        </div>
       </div></div>
     </section>
 
@@ -272,8 +284,8 @@
         <span class="t-chip muted">Archived</span>
         <select class="t-chip" aria-label="Show as"><option>Text</option><option selected>Markdown</option><option>Code</option></select>
       </div></div>
-      <p>Kinds of thing told apart by colour alone, in the palette chosen for the page's mode. Pick one below: a
-        dark one changes the chips in dark, a light one in light.</p>
+      <p>Kinds of thing told apart by colour alone, in the palette chosen below, in light and in dark (a shade
+        darker on a light page).</p>
       <div class="ex"><div class="ex-live t-cluster">
         <span class="t-chip accent">You</span>
         <span class="t-chip red">Stopped</span>
