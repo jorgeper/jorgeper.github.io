@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-evqmj7y0.css"><script type="module" crossorigin src="./chunk-0e318zpt.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-x78an0gx.css"><script type="module" crossorigin src="./chunk-583t7c60.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -37,7 +37,7 @@
     <nav class="demo-toc t-cluster" aria-label="Sections">
       <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#motion">Motion</a> <a href="#density">Density</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
       <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#dictation">Dictation</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
-      <a href="#cards">Cards</a> <a href="#lists">Lists</a> <a href="#tree">Tree</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
+      <a href="#cards">Cards</a> <a href="#asking">Asking</a> <a href="#lists">Lists</a> <a href="#tree">Tree</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
       <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
       <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a> <a href="#pickers">Picker and viewer</a> <a href="#bar">The bar</a> <a href="#frame">The frame</a>
     </nav>
@@ -338,6 +338,74 @@
         <article class="t-card">
           <div class="t-card-body">A card can be only a body, for a short note.</div>
         </article>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="asking">
+      <h2 class="t-section-title">Asking the reader</h2>
+      <p><code>.t-ask</code>: a card that asks the reader to decide something. <code>.waits</code> while it waits, with the warm edge; a summary, what is attached (<code>.t-attach</code>, which opens it), what a yes means, and the buttons that answer.</p>
+      <div class="ex"><div class="ex-live">
+        <div class="t-ask waits">
+          <div class="t-ask-head"><span class="t-chip warn">Design</span><span class="t-ask-meta">Photos · album #12</span></div>
+          <div class="t-ask-q">Approve the new album layout?</div>
+          <div class="t-ask-body">
+            <p>The album page shows the photos in a grid that keeps each one's shape, with the date over each day.</p>
+            <ul><li>Covers are chosen from the first day.</li><li>Videos play on hover, muted.</li></ul>
+          </div>
+          <div class="t-attach-list">
+            <button class="t-attach" type="button">
+              <span class="t-attach-thumb"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='hsl(215 60%25 60%25)'/%3E%3Ccircle cx='29' cy='11' r='5' fill='hsl(48 95%25 75%25)'/%3E%3Cpath d='M0 40l14-17 10 10 6-5 10 12z' fill='hsl(215 40%25 30%25)'/%3E%3C/svg%3E" alt=""></span>
+              <span class="t-attach-words"><span class="t-attach-name">Album layout</span><span class="t-attach-meta">Picture · 1280 × 860</span></span>
+              <span class="t-chev" aria-hidden="true"></span>
+            </button>
+            <a class="t-attach" href="#asking">
+              <span class="t-attach-thumb tall">MD</span>
+              <span class="t-attach-words"><span class="t-attach-name">What changes for albums</span><span class="t-attach-meta">Page · 2 screens</span></span>
+              <span class="t-chev" aria-hidden="true"></span>
+            </a>
+          </div>
+          <div class="t-ask-note">Your yes means the layout goes live for every album.</div>
+          <div class="t-ask-acts"><button class="t-btn primary" type="button">Approve</button><button class="t-btn" type="button">Change something</button><button class="t-btn" type="button">Talk it through</button></div>
+        </div>
+      </div></div>
+      <p>Folded: <code>.t-ask-body.folded</code> keeps two lines until <code>.t-ask-fold</code> shows the rest, and <code>.t-attach.compact</code> (or <code>.t-attach-list.compact</code>) makes each attachment a pill with its name alone.</p>
+      <div class="ex"><div class="ex-live">
+        <div class="t-ask waits" id="demo-fold">
+          <div class="t-ask-head"><span class="t-chip warn">Clean up</span><span class="t-ask-meta">Files · Downloads</span></div>
+          <div class="t-ask-q">Remove 214 copies of the same files?</div>
+          <div class="t-ask-body folded">
+            <p>Every one of them has a twin with the same bytes in Pictures or Documents, so nothing is lost. Together they take 3.1 GB. The newer copy of each is kept, and the removed ones wait in the bin for thirty days, where they can be put back one by one or all at once.</p>
+          </div>
+          <button class="t-ask-fold" type="button" aria-expanded="false">Show more</button>
+          <div class="t-attach-list compact">
+            <button class="t-attach" type="button"><span class="t-attach-thumb">CSV</span><span class="t-attach-words"><span class="t-attach-name">The 214 copies</span><span class="t-attach-meta">List · 214 rows</span></span></button>
+            <button class="t-attach" type="button"><span class="t-attach-thumb tall">MD</span><span class="t-attach-words"><span class="t-attach-name">How twins are found</span><span class="t-attach-meta">Page · 1 screen</span></span></button>
+          </div>
+          <div class="t-ask-acts"><button class="t-btn primary" type="button">Remove them</button><button class="t-btn" type="button">Not now</button></div>
+        </div>
+      </div></div>
+      <p>Answered: without <code>.waits</code> it is a quiet box, and <code>.t-ask-said</code> says what was answered, and when.</p>
+      <div class="ex"><div class="ex-live">
+        <div class="t-ask">
+          <div class="t-ask-head"><span class="t-chip">Sharing</span><span class="t-ask-meta">Notes · Recipes</span></div>
+          <div class="t-ask-q">Share Recipes with Grace?</div>
+          <div class="t-attach-list"><button class="t-attach compact" type="button"><span class="t-attach-thumb">NB</span><span class="t-attach-words"><span class="t-attach-name">Recipes</span><span class="t-attach-meta">Notebook · 48 notes</span></span></button></div>
+          <div class="t-ask-said"><span class="t-chip ok">Approved · 10:51</span></div>
+        </div>
+      </div></div>
+      <p><code>.t-choices</code> of <code>.t-choice</code>: answers to a question, as pills, each with the key that sends it. <code>.first</code> is the one Enter sends. <code>.open</code> answers nothing: it puts the reader in the message box, and is <code>aria-pressed</code> while they type, when the group is <code>.own</code> and the others step back. <code>.more</code> asks for more to go on instead of answering. <code>.t-choices.row</code> puts short ones side by side.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <div class="t-choices" role="group" aria-label="Answers" id="demo-choices">
+          <button class="t-choice first" type="button"><span class="t-choice-key">1</span><span class="t-choice-label">Keep both</span></button>
+          <button class="t-choice" type="button"><span class="t-choice-key">2</span><span class="t-choice-label">Keep the newer, and move the older one to the bin</span></button>
+          <button class="t-choice open" type="button" aria-pressed="false"><span class="t-choice-label">Something else</span></button>
+          <button class="t-choice more" type="button"><span class="t-choice-label">Tell me more</span></button>
+        </div>
+        <div class="t-choices row" role="group" aria-label="Answers">
+          <button class="t-choice first" type="button"><span class="t-choice-key">1</span><span class="t-choice-label">Yes</span></button>
+          <button class="t-choice" type="button"><span class="t-choice-key">2</span><span class="t-choice-label">No</span></button>
+          <button class="t-choice more" type="button"><span class="t-choice-label">Tell me more</span></button>
+        </div>
       </div></div>
     </section>
 
