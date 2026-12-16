@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-f1adrxpf.css"><script type="module" crossorigin src="./chunk-ap2e3j8m.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-evqmj7y0.css"><script type="module" crossorigin src="./chunk-0e318zpt.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -655,6 +655,14 @@
       <div class="ex"><div class="ex-live t-cluster">
         <button class="t-btn" type="button" id="demo-view">Show a picture</button>
       </div></div>
+    </section>
+
+    <section class="demo-section" id="answers">
+      <h2 class="t-section-title">Answers</h2>
+      <p><code>checklist()</code> is a question's answer as rows to tick, any number of them, and one button that sends them. It fits inside a message of a conversation. It gives back what was ticked as places in the list and as one line of words, the same answer a person could have typed. Once sent, or once answered some other way (<code>answered()</code>), it locks as it was.</p>
+      <div class="ex"><div class="ex-live" id="demo-answer" style="max-width: 380px"></div></div>
+      <p>The other answers work the same way, each for a shape of answer: <code>slots()</code> for times in a grid, <code>chooseOne()</code> for one of a few side by side, <code>draft()</code> for words to edit and then use, <code>form()</code> for a few fields, <code>eachRow()</code> for the same few choices on every row, <code>findPick()</code> for one of many with a filter, <code>compare()</code> for options as the columns of a table, and <code>order()</code> for rows put in order. <code>track()</code> is a checklist whose ticks stay: nothing is sent, and the app keeps each tick.</p>
+      <div class="ex"><div class="ex-live t-stack" id="demo-answers" style="max-width: 380px; gap: 28px"></div></div>
     </section>
 
     <section class="demo-section" id="toolbar">
