@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-x78an0gx.css"><script type="module" crossorigin src="./chunk-583t7c60.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-kkmcd0h2.css"><script type="module" crossorigin src="./chunk-5cb75n29.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -37,7 +37,7 @@
     <nav class="demo-toc t-cluster" aria-label="Sections">
       <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#motion">Motion</a> <a href="#density">Density</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
       <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#dictation">Dictation</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
-      <a href="#cards">Cards</a> <a href="#asking">Asking</a> <a href="#lists">Lists</a> <a href="#tree">Tree</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a>
+      <a href="#cards">Cards</a> <a href="#asking">Asking</a> <a href="#lists">Lists</a> <a href="#tree">Tree</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a> <a href="#waiting">Waiting</a>
       <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
       <a href="#errors">Errors</a> <a href="#feedback">Feedback</a> <a href="#menu">Menu</a> <a href="#pickers">Picker and viewer</a> <a href="#bar">The bar</a> <a href="#frame">The frame</a>
     </nav>
@@ -547,6 +547,54 @@
           <div class="t-card-body">holiday-2026.zip is uploading…</div>
           <progress class="t-progress edge" value="64" max="100">64%</progress>
         </article>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="waiting">
+      <h2 class="t-section-title">Waiting</h2>
+      <p>One call shows every wait: <code>during(promise, { on })</code>. What is pressed is held at once; an indicator comes only after 0.3 seconds, stays at least half a second, says after 8 seconds that it takes long, and ends with a tick or with the reason and Try again. Which indicator follows from what <code>on</code> is. Choose how long the answer takes, then press things.</p>
+      <div class="ex"><div class="ex-live t-stack" id="wait-try">
+        <div class="t-seg" role="group" aria-label="The answer takes" id="wait-ms">
+          <button type="button" aria-pressed="false" data-ms="80">80 ms</button>
+          <button type="button" aria-pressed="false" data-ms="350">350 ms</button>
+          <button type="button" aria-pressed="true" data-ms="2000">2 s</button>
+          <button type="button" aria-pressed="false" data-ms="11000">11 s</button>
+          <button type="button" aria-pressed="false" data-ms="1500" data-fail>Fails</button>
+        </div>
+        <div class="t-cluster">
+          <button class="t-btn primary" type="button" data-wait-try>Approve</button>
+          <button class="t-btn" type="button" data-wait-try>Read again</button>
+          <button class="t-btn icon" type="button" data-wait-try aria-label="Refresh"><tofu-icon name="refresh"></tofu-icon></button>
+          <button class="t-btn" type="button" data-wait-try data-known>Upload</button>
+          <span class="t-chip" id="wait-chip">design</span>
+          <button class="t-btn small quiet" type="button" id="wait-chip-run">Add the label</button>
+        </div>
+        <div class="t-group-body">
+          <label class="t-row"><span class="t-row-main">Needs a design</span><input class="t-switch" type="checkbox" role="switch" data-wait-switch></label>
+          <label class="t-row"><span class="t-row-main">Needs a review</span><input class="t-switch" type="checkbox" role="switch" checked data-wait-switch></label>
+        </div>
+        <article class="t-card" id="wait-card">
+          <div class="t-card-body">The design for the new search waits for your yes.</div>
+          <div class="t-card-body t-cluster"><button class="t-btn small primary" type="button" id="wait-card-run">Approve, in three steps</button></div>
+        </article>
+        <div class="t-cluster">
+          <button class="t-btn small" type="button" id="wait-view-first">Read the page the first time</button>
+          <button class="t-btn small" type="button" id="wait-view-again">Read it again</button>
+          <button class="t-btn small" type="button" id="wait-top">The whole window waits</button>
+          <button class="t-btn small" type="button" id="wait-net">Lose the connection for 5 s</button>
+        </div>
+        <article class="t-card"><div class="t-card-body" id="wait-view" style="min-height: 120px"></div></article>
+      </div></div>
+      <p>The mark that moves in place is a tile that inches round a square, in three sizes; the steps of one piece of work, by name.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <span class="t-spinner small" aria-label="Loading"></span>
+        <span class="t-spinner" aria-label="Loading"></span>
+        <span class="t-spinner big busy" aria-label="Loading"></span>
+        <ol class="t-step-list">
+          <li class="done">Written to the server</li>
+          <li aria-current="step">Starting the build</li>
+          <li>Moving the card</li>
+        </ol>
       </div></div>
     </section>
 
