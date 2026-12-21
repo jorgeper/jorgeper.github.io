@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#22201e" />
+    <meta
+      name="description"
+      content="Explore Algete, Madrid, in 3D. Walk the old town, ride the 181 bus or fly over the rooftops. Choose the season, weather and time of day."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Algete · Madrid, España" />
+    <meta property="og:url" content="https://jorgeper.github.io/algete/" />
+    <meta
+      property="og:description"
+      content="Take a walk through Algete in 3D, from a morning in the plaza to the evening fireworks."
+    />
+    <meta property="og:image" content="https://jorgeper.github.io/algete/plaza.jpg" />
+    <meta property="og:image:alt" content="The church and Plaza de la Constitución in the 3D model of Algete" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Algete · Madrid, España</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle fill='%23ef993f' cx='16' cy='16' r='15'/%3E%3Cpath d='M8 24L16 7l8 17-8-4z' fill='white'/%3E%3C/svg%3E"
+    />
+    <script type="module" crossorigin src="./assets/index-BNaZ8_x5.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/math-6918T7Lo.js">
+    <link rel="modulepreload" crossorigin href="./assets/renderer-DhcJ9gHO.js">
+    <link rel="modulepreload" crossorigin href="./assets/icons-DtZuHbDY.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-Cj6L5eHe.css">
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Interactive 3D view of Algete" tabindex="0"></canvas>
+    <div id="hud">
+      <div id="speech" role="status" lang="es" dir="auto"></div>
+      <div id="affection" aria-hidden="true"><span>♥</span><span>♥</span><span>♥</span></div>
+      <button id="interact" class="glass" hidden><kbd>E</kbd><b></b></button>
+      <header>
+        <button id="home" aria-label="Return to opening view" title="Return to opening view (H)">
+          <span>Algete</span><small>MADRID &nbsp;·&nbsp; ESPAÑA</small>
+        </button>
+        <div class="actions">
+          <button class="glass" id="climate" aria-label="Time, season and weather" aria-expanded="false">
+            <i data-lucide="sun"></i><b id="clock"></b><span id="seasonLabel"></span
+            ><i data-lucide="chevron-down"></i>
+          </button>
+          <button
+            class="glass circle"
+            id="sound"
+            title="Mute sound (N)"
+            aria-pressed="true"
+            aria-label="Sound"
+          >
+            <i data-lucide="volume-2"></i><i data-lucide="volume-x"></i>
+          </button>
+          <button
+            class="glass circle"
+            id="inspect"
+            title="Inspect architecture (I)"
+            aria-label="Inspect architecture"
+            aria-pressed="false"
+          >
+            <i data-lucide="scan-search"></i>
+          </button>
+          <button class="glass circle" id="art" title="Diorama studies (G)" aria-label="Diorama studies">
+            <i data-lucide="images"></i>
+          </button>
+          <button
+            class="glass circle"
+            id="help"
+            title="Controls and sources (?)"
+            aria-label="Controls and sources"
+          >
+            <i data-lucide="circle-help"></i>
+          </button>
+          <button class="glass circle" id="expand" title="Fullscreen" aria-label="Fullscreen">
+            <i data-lucide="maximize"></i>
+          </button>
+        </div>
+      </header>
+      <div class="location">
+        <div><i data-lucide="map-pin"></i><b id="street">Plaza de la Constitución</b></div>
+        <small id="height"></small>
+      </div>
+      <div id="reticle" hidden></div>
+      <section id="building" class="glass" aria-label="Architecture" hidden>
+        <button id="endInspect" aria-label="Stop inspecting"><i data-lucide="x"></i></button>
+        <div id="styleName"></div>
+        <h2 id="property"></h2>
+        <canvas id="plan" width="132" height="132" aria-label="Footprint viewed from above"></canvas>
+        <div id="facts"></div>
+        <p id="buildingNote"></p>
+        <small id="sourceKind"></small>
+        <button id="historyClip" hidden><i data-lucide="audio-lines"></i>Hear this stop</button>
+      </section>
+      <div id="dock" class="glass">
+        <button id="walk" title="Walk (F)"><i data-lucide="footprints"></i>Walk</button>
+        <button id="fly" title="Fly (F)" aria-pressed="true"><i data-lucide="send"></i>Fly</button>
+        <button id="bus" aria-pressed="false" title="Ride line 181 (B)">
+          <i data-lucide="bus-front"></i>Bus
+        </button>
+        <span class="divider"></span>
+        <button id="places" aria-label="Places and street search" title="Places (P)">
+          <i data-lucide="map-pinned"></i>Places
+        </button>
+        <button id="tour" title="Start a guided flight"><i data-lucide="play"></i>Tour</button>
+      </div>
+      <section id="paseo" class="glass" aria-label="Historic walk" hidden>
+        <div>
+          <small id="storyCount"></small>
+          <button id="storySub" title="Switch caption language">EN</button>
+          <button id="replayStory" aria-label="Replay narration" aria-pressed="false">
+            <i data-lucide="rotate-ccw"></i><i data-lucide="square"></i>
+          </button>
+          <button id="closeStory" aria-label="End audio walk"><i data-lucide="x"></i></button>
+        </div>
+        <h2 id="storyTitle" lang="es"></h2>
+        <p id="storyText" aria-live="polite"></p>
+        <div>
+          <button id="backStory" title="Previous stop ([)"><i data-lucide="chevron-left"></i>Back</button>
+          <button id="nextStory" title="Next stop (])">
+            <span id="storyNextLabel">Next</span><i data-lucide="chevron-right"></i>
+          </button>
+        </div>
+      </section>
+      <button id="endFiesta" class="glass" title="Leave the festival (J)" hidden>
+        <i data-lucide="music-2"></i> <span>Fiestas de Algete</span> <i data-lucide="x"></i>
+      </button>
+      <div id="rideBar" class="glass" hidden>
+        <strong><i data-lucide="bus-front"></i>181</strong>
+        <div><small id="stopLabel">Próxima parada</small><b id="stopName"></b></div>
+        <button id="rideCam" title="Change bus camera (V)" aria-label="Change bus camera">
+          <i data-lucide="camera"></i>
+        </button>
+        <button id="hopOff" title="Get off the bus (B)">Get off</button>
+      </div>
+      <button id="mini" title="Open map (M)" aria-label="Open map">
+        <canvas id="mapPreview" width="380" height="380"></canvas><span>N</span><i data-lucide="expand"></i>
+      </button>
+      <a id="credits" href="./credits.html" target="_blank" rel="noopener">© OpenStreetMap · IGN · Catastro</a>
+      <div id="stick"><span></span></div>
+      <div id="lift">
+        <button id="up" class="glass circle" aria-label="Ascend"><i data-lucide="chevron-up"></i></button
+        ><button id="down" class="glass circle" aria-label="Descend">
+          <i data-lucide="chevron-down"></i>
+        </button>
+      </div>
+      <aside id="settings" class="glass panel" hidden>
+        <div class="heading">
+          <h2>Atmosphere</h2>
+          <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+        <div class="row"><label for="time">Local time</label><output id="readout"></output></div>
+        <input type="range" id="time" min="0" max="1439" step="1" />
+        <div class="row times">
+          <button data-hour="8">Dawn</button><button data-hour="14">Noon</button
+          ><button data-hour="20">Sunset</button><button data-hour="23">Night</button>
+        </div>
+        <h3>Season</h3>
+        <div id="seasons" class="choices"></div>
+        <h3>Weather</h3>
+        <div id="weather" class="choices"></div>
+        <div class="row quality">
+          <label for="miniature">Diorama lens <small> · Fly only</small></label
+          ><input type="checkbox" id="miniature" checked />
+        </div>
+        <div class="row quality">
+          <label for="quality">Rendering</label
+          ><select id="quality">
+            <option>Adaptive</option>
+            <option>High</option>
+            <option>Fast</option>
+          </select>
+        </div>
+      </aside>
+      <aside id="locations" class="glass panel" hidden>
+        <div class="heading">
+          <h2>Explore Algete</h2>
+          <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+        <input
+          id="search"
+          type="search"
+          placeholder="Search streets and landmarks"
+          aria-label="Search streets and landmarks"
+          autocomplete="off"
+        />
+        <div id="browse">
+          <button id="showPlaces" aria-pressed="true">Places</button>
+          <button id="showActivities" aria-pressed="false">Things to do</button>
+        </div>
+        <button id="listen">
+          <i data-lucide="audio-lines"></i>
+          <span>Old town audio walk<small>14 stops · in Spanish with captions</small></span>
+          <i data-lucide="chevron-right"></i>
+        </button>
+        <button id="fiestas" title="Fiestas (J)">
+          <i data-lucide="music-2"></i>
+          <span>Fiestas de Algete<small>Wind band &amp; fireworks · 21:30</small></span>
+          <i data-lucide="chevron-right"></i>
+        </button>
+        <div id="results"></div>
+        <div id="activities" hidden></div>
+        <button id="bigmap"><i data-lucide="map"></i>Open full map</button>
+      </aside>
+      <aside id="guide" class="glass panel" hidden>
+        <div class="heading">
+          <h2>Getting around</h2>
+          <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+        <p>Drag to look around. Double-click the scene to capture the mouse. Press Esc to release it.</p>
+        <dl>
+          <dt>Move</dt>
+          <dd>W A S D</dd>
+          <dt>Look around</dt>
+          <dd>Arrow keys</dd>
+          <dt>Inspect architecture</dt>
+          <dd>I</dd>
+          <dt>Festival evening</dt>
+          <dd>J</dd>
+          <dt>Interact</dt>
+          <dd>E on foot</dd>
+          <dt>Old town audio walk</dt>
+          <dd>R</dd>
+          <dt>Previous / next stop</dt>
+          <dd>[ / ]</dd>
+          <dt>Sound on / off</dt>
+          <dd>N</dd>
+          <dt>Rise / descend</dt>
+          <dd>E / Q or scroll</dd>
+          <dt>Move faster</dt>
+          <dd>Shift</dd>
+          <dt>Fly / walk</dt>
+          <dd>F</dd>
+          <dt>Ride bus / hop off</dt>
+          <dd>B</dd>
+          <dt>Bus camera</dt>
+          <dd>V</dd>
+          <dt>Map / places</dt>
+          <dd>M / P</dd>
+          <dt>Return home</dt>
+          <dd>H</dd>
+          <dt>Diorama lens / art</dt>
+          <dd>V / G</dd>
+          <dt>Make a postcard</dt>
+          <dd>C</dd>
+          <dt>Hide controls</dt>
+          <dd>U</dd>
+        </dl>
+        <p>
+          On touchscreens, drag the stick to move and swipe to look around. Use the arrows to change altitude.
+        </p>
+        <p>
+          Walk up to chatting neighbours to hear them speak Spanish. Tap the prompt or press E to greet a
+          passerby, pet a dog or order something at a café or market stall. Try the zipline at Parque Europa
+          or take a penalty at the sports centre.
+        </p>
+        <h3>About the model</h3>
+        <p>
+          Algete’s main town, reconstructed with mapped building sections and terrain. Roofs, façades, trees,
+          signs and street furniture are interpreted. In Architecture, the dates are approximate cadastral
+          decades and floor counts show the highest section. The 181 follows a simulated local loop.
+        </p>
+        <small
+          >© Dirección General del Catastro, Ministry of Finance ·
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+            >© OpenStreetMap contributors</a
+          >
+          · Ortofoto PNOA and MDT © Instituto Geográfico Nacional de España.
+          <a href="./credits.html" target="_blank" rel="noopener">Data and references ↗</a></small
+        >
+      </aside>
+      <aside id="gallery" class="glass panel" hidden>
+        <div class="heading">
+          <h2>Diorama studies</h2>
+          <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+        <p>Open a concept painting, or visit its setting in the 3D town.</p>
+        <button id="post"><i data-lucide="camera"></i>Make a postcard of my view <kbd>C</kbd></button>
+        <div id="studies"></div>
+      </aside>
+      <aside id="atlas" class="glass panel" hidden>
+        <div class="heading">
+          <h2>Algete</h2>
+          <div class="mapKeys">
+            <button id="mapTown" title="Town centre" aria-label="Town centre">
+              <i data-lucide="map"></i>
+            </button>
+            <button id="mapFocus" title="My position" aria-label="My position">
+              <i data-lucide="locate-fixed"></i>
+            </button>
+            <button id="mapMinus" title="Zoom out" aria-label="Zoom out"><i data-lucide="minus"></i></button>
+            <button id="mapPlus" title="Zoom in" aria-label="Zoom in"><i data-lucide="plus"></i></button>
+          </div>
+          <button class="close" aria-label="Close"><i data-lucide="x"></i></button>
+        </div>
+        <canvas id="map" width="1400" height="1240"></canvas>
+        <p>Drag to pan · Tap to visit · <b class="key181">181</b> Bus</p>
+        <div class="row maplinks">
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+            >© OpenStreetMap contributors</a
+          ><a id="compare" target="_blank" rel="noopener noreferrer">Compare on Google Maps ↗</a>
+        </div>
+      </aside>
+      <div id="notice" role="status"></div>
+    </div>
+    <dialog id="postcard" aria-label="Postcard from Algete">
+      <img id="postImage" alt="" />
+      <div class="row">
+        <button id="postClose">Back to town</button>
+        <a id="savePost" download>Save postcard ↓</a>
+      </div>
+    </dialog>
+    <dialog id="painting">
+      <div class="heading">
+        <h2></h2>
+        <button aria-label="Close painting"><i data-lucide="x"></i></button>
+      </div>
+      <img alt="" />
+      <div class="row">
+        <button id="previous" aria-label="Previous painting">← Previous</button
+        ><a id="original" target="_blank" rel="noopener">Full size ↗</a
+        ><button id="next" aria-label="Next painting">Next →</button>
+      </div>
+    </dialog>
+    <section id="loading">
+      <div>
+        <small>COMUNIDAD DE MADRID</small>
+        <h1>Algete</h1>
+        <progress max="100" value="4"></progress>
+        <p>Reading the landscape…</p>
+      </div>
+    </section>
+  </body>
+</html>
