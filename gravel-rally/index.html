@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gravel Rally</title>
+<meta name="claude:search" content="An endless 3D rally driving game that runs in the browser. Pick a 1976 rear-drive coupe or a 2001 four-wheel-drive rally car and slide along a road that never ends, through pine forest, autumn woods, a snowy mountain pass and red desert, by day, at sunset or at night, in dry weather, rain or snow that changes as you drive. Arcade, rally and realistic driving. Sliders set how many puddles, bumps and how much mud there is. With a map, a co-driver reading pace notes, and crash damage. Realistic look with a chase or helicopter camera. Racing game, car simulator, off-road, drifting.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2312305c'/%3E%3Cpath d='M18 54V38q0-16 16-16h6' fill='none' stroke='%23fff' stroke-width='9'/%3E%3Cpath d='M38 8l18 14-18 14z' fill='%23e0392d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+</head>
+<body class="loading">
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div id="dist"><b id="km">0.0</b><span>km</span><small id="best"></small></div>
+  <div id="notes" aria-live="off"></div>
+  <div id="pop" aria-live="polite"></div>
+  <canvas id="dial" width="260" height="260"></canvas>
+  <canvas id="map" width="190" height="190"></canvas>
+  <div id="slide"><b></b><small></small></div>
+  <div id="hint"></div>
+  <div id="count"></div>
+</div>
+<p id="building" hidden>Laying the road</p>
+
+<main id="menu">
+  <h1>Gravel Rally</h1>
+  <div id="loadbox"><div id="bar"><i></i></div><p id="loadtxt">Loading the forest</p></div>
+  <div id="pick">
+    <fieldset id="cars"><legend>Car</legend>
+      <label><input type="radio" name="car" id="car-mk2" value="mk2" checked><span><b>RS 2000</b>1976, rear-wheel drive, 250 hp. Loud, light and always sideways.</span></label>
+      <label><input type="radio" name="car" id="car-wrc" value="wrc"><span><b>RS WRC</b>2001, four-wheel drive, turbo. Much faster, much more grip.</span></label>
+    </fieldset>
+    <div id="world">
+      <fieldset id="modes" class="seg"><legend>Driving <small id="modetxt"></small></legend>
+        <label><input type="radio" name="mode" id="mode-arcade" value="arcade"><span>Arcade</span></label>
+        <label><input type="radio" name="mode" id="mode-rally" value="rally"><span>Rally</span></label>
+        <label><input type="radio" name="mode" id="mode-real" value="real"><span>Real</span></label>
+      </fieldset>
+      <fieldset id="places" class="seg four"><legend>Start in</legend>
+        <label><input type="radio" name="place" id="place-forest" value="forest"><span>Forest</span></label>
+        <label><input type="radio" name="place" id="place-autumn" value="autumn"><span>Autumn</span></label>
+        <label><input type="radio" name="place" id="place-pass" value="pass"><span>Mountain</span></label>
+        <label><input type="radio" name="place" id="place-desert" value="desert"><span>Desert</span></label>
+      </fieldset>
+      <fieldset id="times" class="seg"><legend>Time of day</legend>
+        <label><input type="radio" name="time" id="time-evening" value="evening" checked><span>Evening</span></label>
+        <label><input type="radio" name="time" id="time-day" value="day"><span>Midday</span></label>
+        <label><input type="radio" name="time" id="time-night" value="night"><span>Night</span></label>
+      </fieldset>
+      <fieldset id="weathers" class="seg"><legend>Weather</legend>
+        <label><input type="radio" name="weather" id="weather-dry" value="dry" checked><span>Dry</span></label>
+        <label><input type="radio" name="weather" id="weather-rain" value="rain"><span>Rain</span></label>
+        <label><input type="radio" name="weather" id="weather-snow" value="snow"><span>Snow</span></label>
+      </fieldset>
+      <div id="heavy">
+        <label class="rng"><span>How heavy</span><input type="range" id="r-heavy" min="0" max="100" step="5"><output id="v-heavy"></output></label>
+      </div>
+      <details id="trip"><summary>On the way <b id="trips"></b></summary>
+        <label class="rng"><span>New places</span><input type="range" id="r-tour" min="0" max="100" step="5"><output id="v-tour"></output></label>
+        <label class="rng"><span>Weather turns</span><input type="range" id="r-change" min="0" max="100" step="5"><output id="v-change"></output></label>
+      </details>
+      <details id="tune"><summary>How wild is it? <b id="wild">Lively</b></summary>
+        <div id="presets"><button type="button" data-p="gentle">Gentle</button><button type="button" data-p="lively">Lively</button><button type="button" data-p="mudbath">Mud bath</button></div>
+        <label class="rng"><span>Puddles</span><input type="range" id="r-puddles" min="0" max="100" step="5"><output id="v-puddles"></output></label>
+        <label class="rng"><span>Bumps and jumps</span><input type="range" id="r-bumps" min="0" max="100" step="5"><output id="v-bumps"></output></label>
+        <label class="rng"><span>Mud</span><input type="range" id="r-mud" min="0" max="100" step="5"><output id="v-mud"></output></label>
+        <label class="rng"><span>Sliding</span><input type="range" id="r-slides" min="0" max="100" step="5"><output id="v-slides"></output></label>
+        <label class="rng"><span>Splash and spray</span><input type="range" id="r-fx" min="0" max="100" step="5"><output id="v-fx"></output></label>
+        <label class="rng"><span>Mist</span><input type="range" id="r-mist" min="0" max="100" step="5"><output id="v-mist"></output></label>
+        <label class="rng"><span>Wind and dust</span><input type="range" id="r-wind" min="0" max="100" step="5"><output id="v-wind"></output></label>
+      </details>
+    </div>
+    <button id="go" type="button">Drive</button>
+    <button id="m-keys" type="button" class="quiet">Change the controls</button>
+  </div>
+  <dl id="keys">
+    <div><dt>Drive</dt><dd id="h-drive">Arrow keys or WASD</dd></div>
+    <div><dt>Handbrake</dt><dd id="h-hand">Space</dd></div>
+    <div><dt>Camera</dt><dd id="h-camera">C</dd></div>
+    <div><dt>Wipe the camera</dt><dd id="h-wipe">F</dd></div>
+    <div><dt>Back on the road</dt><dd id="h-reset">R</dd></div>
+    <div><dt>Pause and settings</dt><dd>Esc</dd></div>
+    <div><dt>Gamepad</dt><dd>Works, with rumble</dd></div>
+  </dl>
+</main>
+
+<dialog id="pause">
+  <h2>Paused</h2>
+  <p id="runinfo"></p>
+  <div class="cols"><div class="set">
+    <label><input type="checkbox" id="o-sound" checked> Sound</label>
+    <label><input type="checkbox" id="o-voice" checked> Co-driver</label>
+    <label><input type="checkbox" id="o-auto" checked> Automatic gears <small id="h-gears">otherwise E up, Q down</small></label>
+    <label><input type="checkbox" id="o-map" checked> Map</label>
+    <label><input type="checkbox" id="o-glare" checked> Lens glare <small>sun and headlamps</small></label>
+    <label><input type="checkbox" id="o-wipe" checked> Automatic wiper <small id="h-wipe2">or press F</small></label>
+    <label>Graphics <select id="o-gfx"><option value="auto">Automatic</option><option value="ultra">Ultra</option><option value="high">High</option><option value="med">Balanced</option><option value="low">Fast</option></select></label>
+    <button id="p-keys" type="button" class="quiet">Change the controls</button>
+  </div><div id="p-world"></div></div>
+  <button id="p-go">Keep driving</button><button id="p-replay" class="quiet">Watch the replay</button><button id="p-look" class="quiet">Look at your car</button><button id="p-menu" class="quiet">New road or car</button>
+  <p id="credit">Co-driver voice made from the <a href="https://www.openslr.org/83/" target="_blank" rel="noopener">UK and Ireland English Dialect speech data set</a> by Google, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, filtered to sound like an intercom. Scans by Poly Haven, CC0.</p>
+</dialog>
+
+<dialog id="keybox" aria-labelledby="k-h">
+  <h2 id="k-h">Controls</h2>
+  <div id="kpresets"><button type="button" data-p="usual">Arrows and WASD</button><button type="button" data-p="qaop">Q A O P</button><button type="button" data-p="ijkl">I J K L</button></div>
+  <p id="k-note" aria-live="polite"></p>
+  <div id="binds"></div>
+  <button id="k-done" type="button">Done</button>
+</dialog>
+
+<section id="look" hidden aria-labelledby="look-h">
+  <div id="look-card"><h2 id="look-h"></h2><p id="look-line"></p><dl id="look-list"></dl></div>
+  <div id="look-bar">
+    <div id="look-at"><button data-at="front">Whole car</button><button data-at="nose">Nose</button><button data-at="glass">Windscreen</button><button data-at="side">Side</button><button data-at="back">Tail</button><button data-at="top">From above</button></div>
+    <button id="look-photo">Save a picture</button>
+    <span></span>
+    <button id="look-replay">Watch the replay</button><button id="look-back">Keep driving</button><button id="look-new">New road or car</button>
+  </div>
+</section>
+
+<div id="tv" hidden>
+  <p id="tv-tag"><b>Replay</b> <span id="tv-name"></span></p>
+  <div id="tv-bar">
+    <button id="tv-prev">Previous moment</button><button id="tv-play">Pause</button><button id="tv-next">Next moment</button>
+    <div id="tv-line"><div id="tv-marks"></div><input type="range" id="tv-t" min="0" max="1" step="0.01" value="0" aria-label="Place in the replay"></div>
+    <span id="tv-time">0:00 / 0:00</span>
+    <label>Camera <select id="tv-cam"></select></label>
+    <label>Slow motion <select id="tv-slow"><option value="auto">Best moments</option><option value="off">Off</option><option value="half">Half speed</option><option value="quarter">Quarter speed</option></select></label>
+    <label><input type="checkbox" id="tv-cine" checked> Cinema quality</label>
+    <button id="tv-exit">Back to the game</button>
+  </div>
+</div>
+<div id="touch" hidden><button id="t-l" aria-label="Steer left"></button><button id="t-r" aria-label="Steer right"></button><button id="t-b">Brake</button><button id="t-h">Slide</button><button id="t-g">Go</button><button id="t-w">Wipe</button><button id="t-c">View</button><button id="t-p">Menu</button></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

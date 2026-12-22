@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gravel Rally</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An endless rally you play in your browser. Mud, water, snow, storms and sunsets. Look at the pictures, then drive.">
+<meta property="og:title" content="Gravel Rally"><meta property="og:description" content="An endless rally you play in your browser. Mud, water, snow, storms and sunsets."><meta property="og:type" content="website"><meta property="og:image" content="https://jorgeper.github.io/gravel-rally/artifacts/page/img/cover.jpg"><meta property="og:url" content="https://jorgeper.github.io/gravel-rally/artifacts/page/"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2312305c'/%3E%3Cpath d='M18 54V38q0-16 16-16h6' fill='none' stroke='%23fff' stroke-width='9'/%3E%3Cpath d='M38 8l18 14-18 14z' fill='%23e0392d'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(../../assets/fonts/barlow-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(../../assets/fonts/barlow-600.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:italic;src:url(../../assets/fonts/barlow-700i.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--bg:#0c0f0d;--ink:#fff;--dim:#ccd3d2;--red:#e0392d;--blue:#12305c;--sky:#7cc7f2;--edge:max(5vw,18px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 21px/1.45 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+img,video{display:block;width:100%;height:100%;object-fit:cover}
+h1,h2,h3{margin:0;font-style:italic;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(76px,14.5vw,250px);line-height:.8;padding-bottom:.13em}
+h2{font-size:clamp(44px,6.4vw,104px);line-height:.9}
+h3{font-size:clamp(30px,3vw,46px);line-height:1}
+p{margin:0;max-width:34em;text-wrap:pretty}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.go,.quiet{display:inline-flex;align-items:center;min-height:56px;padding:12px 30px;border:0;font:italic 700 30px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;text-decoration:none;cursor:pointer;background:var(--red)}
+.go:hover{background:#f04a3d}.quiet{background:#ffffff26}.quiet:hover{background:#ffffff40}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.full{position:relative;display:grid;overflow:hidden;isolation:isolate}
+.full>picture,.full>img,.full>video,.full>.shade,.full>.say{grid-area:1/1}
+.full>img,.full>video{position:absolute;inset:0;z-index:-2}
+.full::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#060908eb 0,#06090880 30%,#06090800 60%)}
+.say{align-self:end;display:grid;gap:16px;padding:var(--edge);text-shadow:0 1px 3px #000a,0 0 24px #0007}
+#hero{min-height:100svh}
+#hero .say{gap:26px;padding-bottom:max(6vh,28px)}
+#hero p{font-size:clamp(23px,2.2vw,34px);line-height:1.25}
+.shot{min-height:min(96svh,62vw)}.shot.right .say{justify-items:end;text-align:right}
+@media(max-width:760px){.shot{min-height:0}.shot>img{position:static;aspect-ratio:16/10}.shot>.say{grid-area:2/1;padding-block:22px 44px}.shot::after{display:none}.shot.right .say{justify-items:start;text-align:left}}
+#sky .say{align-self:end}#sky img{opacity:0;transition:opacity .7s}#sky img.on{opacity:1}
+.seg{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0}.seg legend{padding:0 0 10px;color:var(--dim)}
+.seg label{position:relative;cursor:pointer}.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg span{display:block;padding:11px 20px;min-height:48px;background:#0c1620c9;border:2px solid #fff3;font-weight:600;color:var(--dim)}
+.seg label:hover span{border-color:#fff9}.seg input:checked+span{background:var(--blue);border-color:#fff;color:#fff}.seg input:focus-visible+span{outline:3px solid var(--sky);outline-offset:2px}
+#sky .pics{grid-area:1/1;position:absolute;inset:0;z-index:-2}#sky .pics img{position:absolute;inset:0}
+@media(max-width:760px){#sky .pics{position:relative;aspect-ratio:16/10}}
+#places{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#places figure{margin:0;position:relative;height:min(82svh,900px);overflow:hidden}
+#places figure::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#060908d9,#06090800 45%)}
+#places figcaption{position:absolute;z-index:1;left:24px;right:20px;bottom:26px;display:grid;gap:8px;line-height:1.3;text-shadow:0 1px 3px #000a}
+#places img{transition:transform .9s}#places figure:hover img{transform:scale(1.04)}
+@media(max-width:1000px){#places{grid-template-columns:repeat(2,minmax(0,1fr))}#places figure{height:62vw}}
+@media(max-width:560px){#places{grid-template-columns:1fr}#places figure{height:64vw}}
+.head{padding:clamp(60px,9vw,150px) var(--edge) clamp(26px,3vw,48px);display:grid;gap:18px}
+#trailer .frame{aspect-ratio:16/9;margin:0 var(--edge);background:#000;position:relative}#trailer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#trailer button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}#trailer button span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#grid{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:0 6px}
+#grid button{grid-column:span 2;aspect-ratio:16/9;padding:0;border:0;background:#161b19;cursor:zoom-in;overflow:hidden;position:relative}
+#grid button.big{grid-column:span 6;aspect-ratio:21/9}#grid button.half{grid-column:span 3}
+#grid img{transition:transform .6s}#grid button:hover img{transform:scale(1.03)}#grid button:focus-visible{z-index:1}
+@media(max-width:760px){#grid button,#grid button.half{grid-column:span 3}#grid button.big{aspect-ratio:16/9}}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#050706;color:#fff}
+dialog img{object-fit:contain}dialog p{position:absolute;left:var(--edge);bottom:18px;padding:6px 14px;background:#050706b8}dialog p a{margin-left:14px}
+dialog button{position:absolute;width:56px;height:56px;border:0;background:#050706a6;color:#fff;cursor:pointer;display:grid;place-items:center}dialog button:hover{background:var(--red)}
+#x{right:12px;top:12px}#prev{left:12px;top:calc(50% - 28px)}#next{right:12px;top:calc(50% - 28px)}
+#play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(30px,6vw,100px);align-items:end;padding:clamp(70px,10vw,170px) var(--edge)}
+#play>div{display:grid;gap:22px;justify-items:start}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 26px}dt{font-weight:600}dd{margin:0;color:var(--dim)}
+@media(max-width:860px){#play{grid-template-columns:minmax(0,1fr);align-items:start}}
+footer{padding:26px var(--edge) 46px;color:var(--dim);font-size:18px;display:flex;flex-wrap:wrap;gap:8px 34px;border-top:2px solid #fff1}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header id="hero" class="full">
+  <video muted loop playsinline poster="img/cover.jpg" aria-label="Clips from the game"><source src="img/hero.mp4" type="video/mp4"></video>
+  <div class="say">
+    <h1>Gravel Rally</h1>
+    <p>An endless rally you play in your browser. Slide through mud, water, snow and sandstorms on a road that never stops.</p>
+    <div class="row"><a class="go" href="../../index.html">Play now</a><a class="quiet" id="tolink" href="#trailer" hidden>Watch the trailer</a><a class="quiet" href="#pictures">See the pictures</a></div>
+  </div>
+</header>
+
+<main>
+<section id="sky" class="full shot">
+  <div class="pics"></div>
+  <div class="say">
+    <h2>Pick your weather</h2>
+    <p>The same moment on the same road. Choose the sky before you start, or let it change while you drive.</p>
+    <fieldset class="seg"><legend>Time and weather</legend></fieldset>
+  </div>
+</section>
+
+<section class="full shot">
+  <img src="img/water.jpg" alt="The white rally car ploughs through a flooded desert road at sunset, mirrored in the water" loading="lazy">
+  <div class="say"><h2>Water that gets out of the way</h2><p>The car pushes a wave ahead of it, throws the rest into the air, and the water sloshes back and runs into the ruts you cut.</p></div>
+</section>
+<section class="full shot right">
+  <img src="img/mud.jpg" alt="Mud flying from the wheels of the rally car" loading="lazy">
+  <div class="say"><h2>Mud you can feel</h2><p>Tyres sink in, cut ruts and fling what they dig up at the car, the road and the camera. There is a wiper. You will need it.</p></div>
+</section>
+
+<section id="places" aria-label="Places">
+  <figure><img src="img/p-forest.jpg" alt="Pine forest in evening mist" loading="lazy"><figcaption><h3>Pine forest</h3>Mist, low sun and flooded tracks.</figcaption></figure>
+  <figure><img src="img/p-autumn.jpg" alt="Autumn woods" loading="lazy"><figcaption><h3>Autumn woods</h3>Leaves everywhere, most of them airborne.</figcaption></figure>
+  <figure><img src="img/p-pass.jpg" alt="Snowy mountain pass" loading="lazy"><figcaption><h3>Mountain pass</h3>Deep snow, rock on one side, nothing on the other.</figcaption></figure>
+  <figure><img src="img/p-desert.jpg" alt="Red desert with mesas" loading="lazy"><figcaption><h3>Red desert</h3>Big jumps, and a sandstorm if you want one.</figcaption></figure>
+</section>
+
+<section class="full shot">
+  <img src="img/night.jpg" alt="Headlamps in heavy rain at night" loading="lazy">
+  <div class="say"><h2>Night, in a storm</h2><p>Headlamps cut through the rain, lightning shows you the next bend, and the co-driver tells you about the one after.</p></div>
+</section>
+<section class="full shot right">
+  <img src="img/crash.jpg" alt="The front of the rally car folds around a tree as parts fly off" loading="lazy">
+  <div class="say"><h2>Trees are solid</h2><p>Panels crumple where they are hit, glass breaks and parts come off. Press R for a new car, or V to watch it again in slow motion.</p></div>
+</section>
+<section class="full shot">
+  <img src="img/detail.jpg" alt="A battered rally car close up: cracked windscreen, crumpled wing, insects on the paint, and the crew behind the glass" loading="lazy">
+  <div class="say"><h2>Look closer</h2><p>Insects on the paint. Cracks that start where the glass was hit. Brakes that glow after a hard stop. At the end of a run, walk round the car and see what the road did to it.</p></div>
+</section>
+<section class="full shot right">
+  <img src="img/replay.jpg" alt="Helicopter view of the car" loading="lazy">
+  <div class="say"><h2>Then watch it like television</h2><p>Every drive can be replayed from trackside, helicopter and on-board cameras, with long lenses, slow motion and mud on the glass.</p></div>
+</section>
+
+<section id="trailer" hidden>
+  <div class="head"><h2>The trailer</h2></div>
+  <div class="frame"></div>
+</section>
+
+<section id="pictures">
+  <div class="head"><h2>Fifty pictures, all from the game</h2><p>Taken with its replay cameras at the highest quality. Nothing is painted in afterwards. Click one to fill the screen, or open it in 4K.</p></div>
+  <div id="grid"></div>
+</section>
+
+<section id="play">
+  <div><h2>Your turn</h2><p>Nothing to install. It runs best on a computer with a graphics card, and lowers its own quality to stay smooth on others. You can change every key.</p><a class="go" href="../../index.html">Play now</a></div>
+  <dl><dt>Arrow keys or WASD</dt><dd>Drive</dd><dt>Space</dt><dd>Handbrake</dd><dt>C</dt><dd>Change camera</dd><dt>F</dt><dd>Wipe the lens</dd><dt>V</dt><dd>Watch the last few seconds again</dd><dt>R</dt><dd>Back on the road, car repaired</dd><dt>Esc</dt><dd>Pause, settings and the full replay</dd></dl>
+</section>
+</main>
+
+<footer><span>Made with three.js. A gamepad works too.</span><a href="../../licenses.txt">Credits and licences</a></footer>
+
+<dialog aria-label="Picture"><img alt=""><p><span></span> <a id="full" target="_blank" rel="noopener">Open in 4K</a></p>
+  <button id="prev" aria-label="Previous picture"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <button id="next" aria-label="Next picture"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 4l8 8-8 8"/></svg></button>
+  <button id="x" aria-label="Close"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+</dialog>
+
+<script>
+// Paste the YouTube address of the trailer between the quotes. The trailer section and its button then appear.
+const VIDEO = '';
+
+const PICTURES = [
+  ['01-sunset-flood-desert', 'Sunset flood, desert'],
+  ['02-off-a-crest-in-the-autumn-woods', 'Off a crest in the autumn woods'],
+  ['03-snowmelt-on-the-mountain-pass', 'Snowmelt on the mountain pass'],
+  ['04-meeting-a-tree', 'Meeting a tree'],
+  ['05-headlamps-straight-into-a-wet-lens', 'Headlamps straight into a wet lens'],
+  ['06-water-against-the-evening-sun', 'Water against the evening sun'],
+  ['07-low-sun-from-the-rear-wheel', 'Low sun from the rear wheel'],
+  ['08-a-flooded-forest-road-from-the-air', 'A flooded forest road from the air'],
+  ['09-all-four-wheels-off-the-snow', 'All four wheels off the snow'],
+  ['10-night-flood-in-the-rain', 'Night flood in the rain'],
+  ['11-mud-on-the-lens-mud-on-everything', 'Mud on the lens, mud on everything'],
+  ['12-jump-in-a-sandstorm', 'Jump in a sandstorm'],
+  ['13-straight-through-the-middle', 'Straight through the middle'],
+  ['14-bonnet-up-still-going', 'Bonnet up, still going'],
+  ['15-snow-at-night', 'Snow at night'],
+  ['16-across-the-dunes', 'Across the dunes'],
+  ['17-bonnet-camera-about-to-get-wetter', 'Bonnet camera, about to get wetter'],
+  ['18-the-crew-and-what-flew-into-them', 'The crew, and what flew into them'],
+  ['19-mirror-water', 'Mirror water'],
+  ['20-sideways-on-sand', 'Sideways on sand'],
+  ['21-storm-from-the-helicopter', 'Storm, from the helicopter'],
+  ['22-down-the-pass', 'Down the pass'],
+  ['23-rain-mud-and-four-lamps', 'Rain, mud and four lamps'],
+  ['24-desert-sun-on-the-wheel-arch', 'Desert sun on the wheel arch'],
+  ['25-close-enough-to-touch', 'Close enough to touch'],
+  ['26-landing-gear-down', 'Landing gear down'],
+  ['27-lost-the-bumper-kept-the-time', 'Lost the bumper, kept the time'],
+  ['28-what-is-left-of-the-front', 'What is left of the front'],
+  ['29-into-the-sun', 'Into the sun'],
+  ['30-night-on-the-pass', 'Night on the pass'],
+  ['31-the-windscreen-held-just', 'The windscreen held. Just.'],
+  ['32-shadow-a-long-way-down', 'Shadow a long way down'],
+  ['33-rock-on-one-side-nothing-on-the-other', 'Rock on one side, nothing on the other'],
+  ['34-dust-in-the-afternoon', 'Dust in the afternoon'],
+  ['35-a-lamp-that-met-a-tree', 'A lamp that met a tree'],
+  ['36-desert-water', 'Desert water'],
+  ['37-the-whole-flood-in-the-air', 'The whole flood in the air'],
+  ['38-powder-off-the-front-wheel', 'Powder off the front wheel'],
+  ['39-rolling-in-the-mud', 'Rolling in the mud'],
+  ['40-a-wake-in-the-desert', 'A wake in the desert'],
+  ['41-damage-from-the-last-tree', 'Damage from the last tree'],
+  ['42-over-the-brow', 'Over the brow'],
+  ['43-halfway-across', 'Halfway across'],
+  ['44-ice-blue', 'Ice blue'],
+  ['45-ripples-in-the-sand', 'Ripples in the sand'],
+  ['46-insects-on-the-lamps-the-evening-in-the-glass', 'Insects on the lamps, the evening in the glass'],
+  ['47-lamps-in-the-autumn-haze', 'Lamps in the autumn haze'],
+  ['48-mesa-country', 'Mesa country'],
+  ['49-flying-through-the-leaves', 'Flying through the leaves'],
+  ['50-forest-light', 'Forest light'],
+];
+const SKIES = [['evening-dry', 'Evening'], ['day-dry', 'Midday'], ['day-rain', 'Rain'], ['day-snow', 'Snow'], ['night-rain', 'Night rain'], ['night-snow', 'Night snow']];
+{
+  const $ = (q) => document.querySelector(q), still = matchMedia('(prefers-reduced-motion: reduce)').matches, el = (t, o = {}, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; };
+  if (!still) $('#hero video').play().catch(() => {});
+  // One road, six skies.
+  const pics = $('#sky .pics'), seg = $('#sky fieldset'), show = (i) => { [...pics.children].forEach((m, k) => m.classList.toggle('on', k === i)); };
+  SKIES.forEach(([f, n], i) => { pics.append(el('img', { src: `img/sky-${f}.jpg`, alt: i ? '' : 'The rally car crosses a flooded forest road', loading: 'lazy' })); const r = el('input', { type: 'radio', name: 'sky', id: `sky-${f}`, checked: !i }); r.onchange = () => show(i); seg.append(el('label', {}, r, el('span', { textContent: n }))); });
+  show(0);
+  // The pictures, and one at a time across the whole screen.
+  const grid = $('#grid'), box = $('dialog'), big = box.querySelector('img'), cap = box.querySelector('p span'); let at = 0;
+  const open = (i) => { at = (i + PICTURES.length) % PICTURES.length; const [f, c] = PICTURES[at]; big.src = `img/${f}.jpg`; big.alt = c; cap.textContent = `${c} (${at + 1} of ${PICTURES.length})`; $('#full').href = `originals-4k/${f}.jpg`; if (!box.open) box.showModal(); new Image().src = `img/${PICTURES[(at + 1) % PICTURES.length][0]}.jpg`; };
+  PICTURES.forEach(([f, c], i) => { const b = el('button', { className: i % 12 === 0 || i === 49 ? 'big' : i % 12 > 3 && i % 12 < 6 ? 'half' : '', title: c }, el('img', { src: `img/${i % 12 && i !== 49 ? 's/' : ''}${f}.jpg`, alt: c, loading: 'lazy' })); b.onclick = () => open(i); grid.append(b); });
+  $('#prev').onclick = () => open(at - 1); $('#next').onclick = () => open(at + 1); $('#x').onclick = () => box.close(); big.onclick = () => open(at + 1); box.addEventListener('close', () => grid.children[at].focus({ preventScroll: false }));
+  box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') open(at - 1); if (e.key === 'ArrowRight') open(at + 1); });
+  let x0 = null; box.addEventListener('pointerdown', (e) => { x0 = e.clientX; }); box.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 60) open(at + (e.clientX < x0 ? 1 : -1)); x0 = null; });
+  // The trailer, loaded from YouTube only when somebody asks for it.
+  const id = (/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/.exec(VIDEO) || [])[1];
+  if (id) { $('#trailer').hidden = $('#tolink').hidden = false; const f = $('#trailer .frame'), b = el('button', { ariaLabel: 'Play the trailer' }, el('img', { src: 'img/cover.jpg', alt: '' }), el('span', { className: 'go', textContent: 'Play the trailer' })); b.onclick = () => f.replaceChildren(el('iframe', { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`, title: 'Gravel Rally trailer', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowFullscreen: true })); f.append(b); }
+}
+</script>
+</body>
+</html>
