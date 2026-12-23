@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-kkmcd0h2.css"><script type="module" crossorigin src="./chunk-c745zf6r.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-pq8dv7a1.css"><script type="module" crossorigin src="./chunk-8b88rpnb.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -35,7 +35,7 @@
     </header>
 
     <nav class="demo-toc t-cluster" aria-label="Sections">
-      <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#motion">Motion</a> <a href="#density">Density</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
+      <a href="#colors">Colours</a> <a href="#type">Type</a> <a href="#motion">Motion</a> <a href="#density">Density</a> <a href="#widths">Widths</a> <a href="#icons">Icons</a> <a href="#buttons">Buttons</a>
       <a href="#seg">Segmented</a> <a href="#fields">Fields</a> <a href="#dictation">Dictation</a> <a href="#switches">Switches</a> <a href="#chips">Chips</a>
       <a href="#cards">Cards</a> <a href="#asking">Asking</a> <a href="#lists">Lists</a> <a href="#tree">Tree</a> <a href="#paging">Paging</a> <a href="#progress">Progress</a> <a href="#waiting">Waiting</a>
       <a href="#details">Details</a> <a href="#rows">Rows</a> <a href="#banners">Banners</a> <a href="#empty">Empty</a>
@@ -101,6 +101,37 @@
           <button type="button" data-density-choice="normal" aria-pressed="true">Normal</button>
           <button type="button" data-density-choice="compact" aria-pressed="false">Compact</button>
           <button type="button" data-density-choice="dense" aria-pressed="false">Dense</button>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="demo-section" id="widths">
+      <h2 class="t-section-title">Widths</h2>
+      <p>How wide a small thing is, or may grow: a token for each need, so no width is written out. They stay the same at every density.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <div class="measure" style="max-width: var(--t-short-w)">--t-short-w</div>
+        <div class="measure" style="max-width: var(--t-label-w)">--t-label-w</div>
+        <div class="measure" style="max-width: var(--t-note-w)">--t-note-w</div>
+        <div class="measure" style="max-width: var(--t-cell-w)">--t-cell-w</div>
+      </div></div>
+      <p>A short field, and a column of labels beside their fields.</p>
+      <div class="ex"><div class="ex-live labelled" style="grid-template-columns: var(--t-label-w) 1fr">
+        <label for="width-days">Keep for, in days</label>
+        <input class="t-input" id="width-days" inputmode="numeric" value="30" style="max-width: var(--t-short-w)">
+        <label for="width-code">Pairing code</label>
+        <input class="t-input" id="width-code" value="K3V9" style="max-width: var(--t-short-w)">
+      </div></div>
+      <p>A note, and a table whose long cell is cut.</p>
+      <div class="ex"><div class="ex-live t-stack">
+        <p class="t-card" style="max-width: min(var(--t-note-w), 100%); margin: 0; padding: var(--t-3)">Only the owner of this album can add photos to it.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Files">
+          <table class="plain-table">
+            <thead><tr><th>File</th><th>Size</th></tr></thead>
+            <tbody>
+              <tr><td style="max-width: var(--t-cell-w)">holiday-2026-the-long-way-round-the-lakes-and-back-over-the-pass.zip</td><td>1.4 GB</td></tr>
+              <tr><td style="max-width: var(--t-cell-w)">notes.txt</td><td>2 KB</td></tr>
+            </tbody>
+          </table>
         </div>
       </div></div>
     </section>
@@ -213,7 +244,7 @@
 
     <section class="demo-section" id="dictation">
       <h2 class="t-section-title">Dictation</h2>
-      <p><code>&lt;tofu-dictate for="…"&gt;</code> types what you say into a box, at its cursor. The app gives it a <code>source</code>, a speech service's client, from script; with none, or on a page that is not https, it is hidden. While it records, <code>effect</code> picks how it shows you are speaking: <code>dot</code> (the default), <code>halo</code>, <code>blob</code>, <code>liquid</code> or <code>ring</code>, which follow how loud you are. These use pretend sources that need no microphone.</p>
+      <p><code>&lt;tofu-dictate for="…"&gt;</code> types what you say into a box, at its cursor. The app gives it a <code>source</code>, a speech service's client, from script; with none, or on a page that is not https, it is hidden. While it records, <code>effect</code> picks how it shows you are speaking: <code>dot</code> (the default), <code>halo</code>, <code>blob</code>, <code>liquid</code> or <code>ring</code>, which follow how loud you are. Until it is idle again it keeps the screen on, where the browser can, so a phone does not lock while you speak. These use pretend sources that need no microphone.</p>
       <div class="ex"><div class="ex-live t-stack">
         <div class="t-field">
           <label class="t-label" for="dictate-note">Note</label>
@@ -572,6 +603,7 @@
         <div class="t-group-body">
           <label class="t-row"><span class="t-row-main">Needs a design</span><input class="t-switch" type="checkbox" role="switch" data-wait-switch></label>
           <label class="t-row"><span class="t-row-main">Needs a review</span><input class="t-switch" type="checkbox" role="switch" checked data-wait-switch></label>
+          <div class="t-row"><span class="t-row-main">Ask again after</span><select class="t-select" aria-label="Ask again after" data-wait-select><option>A day</option><option>A week</option><option>A month</option></select></div>
         </div>
         <article class="t-card" id="wait-card">
           <div class="t-card-body">The design for the new search waits for your yes.</div>
@@ -584,6 +616,11 @@
           <button class="t-btn small" type="button" id="wait-net">Lose the connection for 5 s</button>
         </div>
         <article class="t-card"><div class="t-card-body" id="wait-view" style="min-height: 120px"></div></article>
+      </div></div>
+      <p>The reason for a failure stays beside what was pressed until the next wait there. A view that moved on takes it back with <code>.forget()</code> on what <code>during()</code> returned: choose Fails above, count the pictures, then choose another album.</p>
+      <div class="ex"><div class="ex-live t-cluster">
+        <select class="t-select small" aria-label="Album" id="wait-forget-album"><option>Holiday</option><option>Garden</option><option>Scans</option></select>
+        <button class="t-btn" type="button" id="wait-forget-run">Count the pictures</button>
       </div></div>
       <p>The mark that moves in place is a tile that inches round a square, in three sizes; the steps of one piece of work, by name.</p>
       <div class="ex"><div class="ex-live t-cluster">
@@ -819,7 +856,7 @@
 
     <section class="demo-section" id="bar">
       <h2 class="t-section-title">The bar</h2>
-      <p><code>&lt;tofu-shell&gt;</code> draws the bar at the top of this page. An app can give it more: <code>compact</code> keeps a short row of pages beside the name on a phone; a child with <code>slot="logo"</code> stands in for the logo picture; a child with <code>slot="brand"</code> stands in for the whole name.</p>
+      <p><code>&lt;tofu-shell&gt;</code> draws the bar at the top of this page. An app can give it more: <code>compact</code> keeps a short row of pages beside the name on a phone; a child with <code>slot="logo"</code> stands in for the logo picture; a child with <code>slot="brand"</code> stands in for the whole name. The link to the page you are on is marked, and links that differ only by their query (<code>/?space=home</code>, <code>/?space=work</code>) are told apart by it.</p>
       <p>A server can also write the bar itself, as below, so that it is there before any script runs. Inside a <code>&lt;tofu-shell&gt;</code> it is kept as it is; it works with no shell at all, too.</p>
       <div class="ex"><div class="ex-live demo-bar">
         <header class="t-bar compact">
