@@ -47,13 +47,41 @@ export class Land {
     return h;
   }
 
+  /** Where in a lake a point lies: 0 in the middle, 1 on the shore. */
+  static shore(L, dx, dz) { const a = Math.atan2(dz, dx), q = L.g.q * 6.283; return Math.hypot(dx, dz) / (L.r * (1 + 0.15 * Math.sin(a * 2 + q) + 0.09 * Math.sin(a * 3 + q * 2.3) + 0.035 * Math.sin(a * 7 + q))); }
+
+  /** Lakes sunk into the land beside the road, and level ground for buildings. keep: 0 on the road, 1 well away from it. */
+  _shapes(x, z, y, keep) {
+    for (const o of this.road.shapes) {
+      if (o.level === undefined) continue; const dx = x - o.x, dz = z - o.z, far = o.r * (o.kind === 'lake' ? 2.2 : 1.9); if (dx * dx + dz * dz > far * far) continue;
+      if (o.kind === 'lake') { const d = Land.shore(o, dx, dz); if (d > 1.7) continue; const t = o.level + (d < 1 ? -o.deep * (1 - d * d) : (d - 1) * o.r * 0.11); y = lerp(y, lerp(t, y, smoothstep(1.02, 1.7, d)), keep); }
+      else { const d = Math.hypot(dx, dz) / o.r; y = lerp(y, lerp(o.level, y, smoothstep(0.85, 1.85, d)), keep); }
+    }
+    return y;
+  }
+  /** Water or a building here: nothing grows. */
+  taken(x, z) { for (const o of this.road.shapes) { const dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz > o.r * o.r * 1.7) continue; if (o.kind === 'lake' ? Land.shore(o, dx, dz) < 1.03 : dx * dx + dz * dz < o.r * o.r * 0.9) return true; } return false; }
+
+  /** Gullies under bridges, the hill over a tunnel, canyon walls and drops. */
+  _sight(g, r, a, edge, y, bare) {
+    const s = r.s;
+    if (g.type === 'bridge') {
+      const L = g.b - g.a, t = smoothstep(g.a - 1, g.a + L * 0.38, s) * smoothstep(g.b + 1, g.b - L * 0.38, s); if (t > 0 && (edge > 0.5 || bare)) y = lerp(y, Math.min(y, r.y - g.deep + 0.35 * noise2(s / 5, r.lat / 5)), t * (1 - smoothstep(26, 48, a)));
+    } else if (g.type === 'tunnel') {
+      if (edge > 2.9) y = Math.max(y, r.y + g.high * smoothstep(g.a - 9, g.a + 1, s) * smoothstep(g.b + 9, g.b - 1, s) * smoothstep(2.9, 4.5, edge) * (1 - smoothstep(24, 48, edge)) * (1 + 0.12 * noise2(s / 14, r.lat / 14)));
+    } else if (g.type === 'canyon') {
+      if (edge > 2.4) { const v = 0.78 + 0.34 * noise2(s / 26, Math.sign(r.lat) * 9) + 0.14 * noise2(s / 7, Math.sign(r.lat) * 4 + 30); y += g.high * v * smoothstep(g.a - 24, g.a + 12, s) * smoothstep(g.b + 24, g.b - 12, s) * (0.62 * smoothstep(2.6 + 0.9 * noise1(s / 5), 5.6, edge) + 0.38 * smoothstep(8.4, 10.6, edge + 1.4 * noise1(s / 8 + 30))) * (1 - smoothstep(26, 50, edge)); }
+    } else if (g.type === 'cliff' && r.lat * g.side > 0 && edge > 1.7) y -= g.deep * smoothstep(g.a - 22, g.a + 10, s) * smoothstep(g.b + 22, g.b - 10, s) * (0.75 * smoothstep(1.7, 5.4, edge) + 0.25 * smoothstep(7, 12, edge)) * (1 - smoothstep(34, 50, edge)) * (1 + 0.12 * noise2(s / 11, edge / 9));
+    return y;
+  }
+
   /** Snow on the ground at a place on the road: the pass keeps its own, the rest depends on the weather. */
   snowS(s) { const p = this.road.pt(s); return Math.max(this.live.snow * (1 - smoothstep(0.18, 0.5, p.ds)), p.sn); }
 
   /** Ground height. `info`, when given, receives road space data. */
   height(x, z, info) {
     const r = this.road.project(x, z, this._p);
-    if (!r) { if (info) { info.lat = 1e3; info.edge = 1e3; info.depth = -1; } return this.natural(x, z); }
+    if (!r) { if (info) { info.lat = 1e3; info.edge = 1e3; info.depth = -1; info.sg = null; } const n = this.natural(x, z); return this.road.shapes.length ? this._shapes(x, z, n, 1) : n; }
     return this._shape(x, z, r, info, false);
   }
 
@@ -92,7 +120,8 @@ export class Land {
       const v = lerp(base + b, n, w) + bumps;
       y = edge < 2.2 ? lerp(y, v, smoothstep(0.9, 2.2, edge)) : v;
     }
-    if (info) { info.s = r.s; info.lat = r.lat; info.edge = edge; info.depth = depth; info.mud = r.mud; info.sn = r.sn; info.ds = r.ds; info.hw = r.hw; info.th = r.th; info.k = r.k; info.th = r.th; }
+    if (r.sg) y = this._sight(r.sg, r, a, edge, y, this.bare); if (edge > 3 && this.road.shapes.length) y = this._shapes(x, z, y, smoothstep(3, 9, edge));
+    if (info) { info.sg = r.sg; info.roof = r.roof; info.s = r.s; info.lat = r.lat; info.edge = edge; info.depth = depth; info.mud = r.mud; info.sn = r.sn; info.ds = r.ds; info.hw = r.hw; info.th = r.th; info.k = r.k; info.sf = r.sf; info.sw = r.sw; }
     return y;
   }
 

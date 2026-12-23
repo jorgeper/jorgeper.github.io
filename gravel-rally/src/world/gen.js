@@ -7,7 +7,10 @@ export const ROAD_CHUNK = 32;       // metres of road per ribbon mesh
 export const VEG_TILE = 64;
 export const FAR_TILE = 256;       // metres per tile of distant forest
 export const GRASS_TILE = 12;         // metres per vegetation tile
-export const SPECIES = ['fir0', 'fir1', 'fir2', 'sap0', 'sap1', 'sap2', 'leaf', 'quiver', 'bush0', 'bush1', 'fern0', 'fern1', 'shrub0', 'shrub1', 'rock0', 'rock1', 'rock2', 'boulder', 'stump', 'log', 'aloe', 'red0', 'red1', 'red2'];
+export const SPECIES = ['fir0', 'fir1', 'fir2', 'sap0', 'sap1', 'sap2', 'leaf', 'quiver', 'bush0', 'bush1', 'birch0', 'birch1', 'pine0', 'pine1', 'snag', 'acacia', 'fern0', 'fern1', 'shrub0', 'shrub1', 'rock0', 'rock1', 'rock2', 'boulder', 'stump', 'log', 'aloe', 'red0', 'red1', 'red2'];
+
+/** What grows together: how much of the wood round here is birch, and how much tall pine. It changes every few hundred metres. */
+export function stand(x, z, o) { const a = noise2(x / 210 + 71.3, z / 210 - 18.7), b = noise2(x / 240 - 33.1, z / 240 + 52.9); o.birch = smoothstep(0.02, 0.30, a); o.pine = smoothstep(-0.02, 0.24, b) * (1 - o.birch); return o; }
 
 /** How wooded a place is, 0..1. */
 export function forest(x, z) {
@@ -16,7 +19,7 @@ export function forest(x, z) {
 }
 
 export class Gen {
-  constructor(seed, opts) { this.land = new Land(seed, opts); this.info = {}; this.W = new Float32Array(4); }
+  constructor(seed, opts) { this.land = new Land(seed, opts); this.info = {}; this.W = new Float32Array(4); this.st = {}; }
 
   /** How wooded a spot is once its place is taken into account: hardly on the pass, not at all in the desert. */
   wood(x, z) { const w = this.land.tour.at(x, z, this.W); return forest(x, z) * (w[0] + 0.92 * w[1] + 0.34 * w[2]); }
@@ -24,7 +27,7 @@ export class Gen {
   sync(sMin, sMax) { this.land.road.ensure(sMax); this.land.road.trim(sMin); }
 
   terrain(x0, z0, size, n) {
-    const land = this.land, info = this.info, step = size / n, w = n + 3;
+    const land = this.land, info = this.info, step = size / n, w = n + 3; land.bare = true;        // under a bridge the ground is what counts, not the deck
     const h = new Float32Array(w * w), ed = new Float32Array(w * w);
     for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
       const x = x0 + (i - 1) * step, z = z0 + (j - 1) * step;
@@ -34,6 +37,7 @@ export class Gen {
       if (e < 5.2) y -= 0.75 * smoothstep(5.2, 3.4, e) + (step > 12 ? 1.5 : step > 5 ? 0.8 : 0);
       h[j * w + i] = y; ed[j * w + i] = clamp(e, -8, 60);
     }
+    land.bare = false;
     // Regular grid plus a skirt that hides cracks between detail levels.
     const m = n + 1, count = m * m + 4 * m;
     const pos = new Float32Array(count * 3), nor = new Int8Array(count * 4), att = new Float32Array(count * 2);
@@ -62,8 +66,8 @@ export class Gen {
     const cols = [];
     for (let i = -15; i <= 15; i++) cols.push([i / 15, 1.0]);
     const F = [1.4, 2.2, 3.2, 4.4, 5.6, 6.0];
-    const lats = (hw) => {
-      const a = [];
+    const lats = (hw, deck) => {
+      const a = []; if (deck) { const e = hw + 0.35; for (let i = 0; i < F.length; i++) a.push(-e); for (const c of cols) a.push(c[0] * e); for (let i = 0; i < F.length; i++) a.push(e); return a; }
       for (let i = F.length - 1; i >= 0; i--) a.push(-(hw + F[i]));
       for (const c of cols) a.push(c[0] * (hw + 0.8));
       for (let i = 0; i < F.length; i++) a.push(hw + F[i]);
@@ -71,24 +75,25 @@ export class Gen {
     };
     const nc = cols.length + F.length * 2;
     const c0 = road.sample(s0 + ROAD_CHUNK / 2, {}), ox = Math.round(c0.x), oy = Math.round(c0.y), oz = Math.round(c0.z);
-    const P = new Float32Array((rows + 3) * nc * 3), A = new Float32Array((rows + 1) * nc * 4), UV = new Float32Array((rows + 1) * nc * 2);
+    const P = new Float32Array((rows + 3) * nc * 3), A = new Float32Array((rows + 1) * nc * 4), SF = new Uint8Array((rows + 1) * nc * 4), UV = new Float32Array((rows + 1) * nc * 2);
     const r = {};
     for (let j = -1; j <= rows + 1; j++) {
       const s = s0 + j * 0.5;
       road.sample(s, r);
-      const L = lats(r.hw), cx = Math.cos(r.th), sx = Math.sin(r.th);
+      const deck = r.sg && r.sg.type === 'bridge' && s >= r.sg.a && s <= r.sg.b, L = lats(r.hw, deck), cx = Math.cos(r.th), sx = Math.sin(r.th);
       for (let i = 0; i < nc; i++) {
         const lat = L[i], x = r.x + cx * lat, z = r.z - sx * lat;
         r.lat = lat; r.avgY = r.y;
         let y = land._shape(x, z, r, info, false);
         if (info.edge > 2.2) y = land.height(x, z);
-        if (i === 0 || i === nc - 1) y -= 1.0; else if (info.edge > 2) y += 0.015;
+        if (deck) { if (i < F.length || i >= nc - F.length) y -= 0.32; } else if (i === 0 || i === nc - 1) y -= 1.0; else if (info.edge > 2) y += 0.015;
         const water = info.depth;
         if (water > 0) y += water;                          // the mesh follows the water surface
         const k = ((j + 1) * nc + i) * 3;
         P[k] = x - ox; P[k + 1] = y - oy; P[k + 2] = z - oz;
         if (j >= 0 && j <= rows) {
           const q = (j * nc + i) * 4;
+          SF[q] = r.sf; SF[q + 1] = r.sw * 255; SF[q + 2] = r.roof * 255; SF[q + 3] = deck ? 255 : 0;
           A[q] = lat; A[q + 1] = r.hw; A[q + 2] = r.mud; A[q + 3] = clamp(water, -0.5, 1);
           UV[(j * nc + i) * 2] = (((s0 % 1024) + 1024) % 1024) + j * 0.5; UV[(j * nc + i) * 2 + 1] = this.wood(x, z);
         }
@@ -104,7 +109,7 @@ export class Gen {
       const q = (j * nc + i) * 4;
       nor[q] = (nx / l) * 127; nor[q + 1] = (ny / l) * 127; nor[q + 2] = (nz / l) * 127;
     }
-    return { pos, nor, att: A, uv: UV, nc, rows, ox, oy, oz };
+    return { pos, nor, att: A, surf: SF, uv: UV, nc, rows, ox, oy, oz };
   }
 
   /** Plants, rocks and logs for one tile. Returns per-species arrays of x,y,z,scale,rotation,tint. */
@@ -118,11 +123,12 @@ export class Gen {
       const id = j * n + i, x = tx * T + (i + 0.12 + 0.76 * H(id, 1)) * (T / n), z = tz * T + (j + 0.12 + 0.76 * H(id, 2)) * (T / n);
       const f = this.wood(x, z), [, aut, pass, des] = this.W;
       const y = land.height(x, z, info), e = info.edge;
-      if (e < 3.1) continue;
+      if (e < 3.1 || !this.free(x, z, info) || (H(id, 13) > 0.10 && this.view(x, z, info))) continue;
       if (des > H(id, 11)) { // quiver trees in loose groves, dry bushes nearly everywhere
         const sl = Math.abs(land.natural(x + 2, z) - land.natural(x - 2, z)) / 4 + Math.abs(land.natural(x, z + 2) - land.natural(x, z - 2)) / 4; if (sl > 0.7) continue;
         const grove = smoothstep(0.0, 0.5, noise2(x / 90 + 4, z / 90)), u = H(id, 4), k = lerp(0.65, 1.3, H(id, 8));
-        if (u < 0.012 + 0.075 * grove && e > 4) add('quiver', x, y - 0.1, z, k, H(id, 9) * 6.283, H(id, 10));
+        const ac = smoothstep(0.02, 0.34, noise2(x / 120 - 21, z / 120 + 7)); if (u < 0.016 * ac && e > 6.5) { add('acacia', x, y - 0.1, z, lerp(0.8, 1.35, H(id, 8)), H(id, 9) * 6.283, H(id, 10)); continue; } if (u > 0.9955 && e > 5) { add('snag', x, y - 0.1, z, lerp(0.45, 0.8, H(id, 8)), H(id, 9) * 6.283, H(id, 10)); continue; }
+        if (u < 0.012 + 0.075 * grove * (1 - ac) && e > 4) add('quiver', x, y - 0.1, z, k, H(id, 9) * 6.283, H(id, 10));
         else if (u < 0.17 + 0.22 * smoothstep(-0.1, 0.5, noise2(x / 26, z / 26 + 9))) add(H(id, 6) < 0.5 ? 'bush0' : 'bush1', x, y - 0.05, z, k * (e < 5 ? 0.8 : 1.15), H(id, 9) * 6.283, H(id, 10));
         continue;
       }
@@ -136,8 +142,11 @@ export class Gen {
       if (H(id, 4) > p) continue;
       const u = H(id, 5), birch = smoothstep(0.12, 0.42, noise2(x / 190 + 40, z / 190)) * (1 - smoothstep(300, 700, alt));
       const edgeTree = e < 12;
-      let sp;
-      if (H(id, 6) < Math.max(birch * 0.62 * (1 - pass), aut * 0.8)) sp = 'leaf';
+      let sp; const st = stand(x, z, this.st), m = H(id, 14), low = 1 - smoothstep(260, 560, alt);
+      if (m < 0.012 + 0.03 * pass) sp = 'snag';
+      else if (m < 0.86 * st.birch * low * (1 - 0.8 * pass)) sp = H(id, 7) < 0.62 ? 'birch0' : 'birch1';
+      else if (m < 0.84 * st.pine * (1 - 0.55 * aut) * (1 - smoothstep(500, 900, alt))) sp = edgeTree || H(id, 7) < 0.3 ? 'pine1' : 'pine0';
+      else if (H(id, 6) < Math.max(birch * 0.62 * (1 - pass), aut * 0.8)) sp = 'leaf';
       else if (edgeTree && u < 0.42) sp = 'sap' + ((H(id, 7) * 3) | 0);
       else if (u < 0.16) sp = 'sap' + ((H(id, 7) * 3) | 0);
       else sp = 'fir' + (u < 0.62 ? 0 : u < 0.9 ? 1 : 2);
@@ -149,7 +158,7 @@ export class Gen {
     for (let j = 0; j < n2; j++) for (let i = 0; i < n2; i++) {
       const id = 500 + j * n2 + i, x = tx * T + (i + H(id, 1)) * G2, z = tz * T + (j + H(id, 2)) * G2;
       const y = land.height(x, z, info), e = info.edge;
-      if (e < 1.9 || e > 46) continue;
+      if (e < 1.9 || e > 46 || !this.free(x, z, info)) continue;
       const f = this.wood(x, z), [, , pass, des] = this.W; if (pass > 0.15 && e < 22 && this.sheer(x, z, y)) continue; const u = H(id, 3), clump = noise2(x / 9, z / 9);
       const rot = H(id, 5) * 6.283, tint = H(id, 6), k = H(id, 4);
       if (des > H(id, 11)) {
@@ -177,6 +186,18 @@ export class Gen {
     return res;
   }
 
+  /** Between the road and something worth seeing: kept open, but for a tree here and there. */
+  view(x, z, info) {
+    for (const o of this.land.road.shapes) { const g = o.g, d = info.s - g.s; if (info.edge > 60 || info.lat * g.side < 0 || Math.abs(d) > (o.kind === 'lake' ? o.r * 0.95 : 46)) continue; if (Math.hypot(x - o.x, z - o.z) < o.r * 1.5 || info.edge < 13) return true; }
+    return false;
+  }
+
+  /** Room for a plant: not in a lake or a building, not under a bridge, not on a tunnel's roof or a canyon wall. */
+  free(x, z, info) {
+    if (this.land.road.shapes.length && this.land.taken(x, z)) return false; const g = info.sg; if (!g) return true; const e = info.edge, s = info.s;
+    if (s < g.a - 6 || s > g.b + 6) return true; return g.type === 'bridge' ? e > 3.2 : g.type === 'tunnel' ? e > 7 : g.type === 'canyon' ? e < 2.6 || e > 12 : g.type === 'cliff' ? !(info.lat * g.side > 0 && e > 1.4 && e < 13) : true;
+  }
+
   /** Rock faces cut for the road: nothing takes root on them. */
   sheer(x, z, y) { return Math.abs(this.land.height(x + 0.8, z) - y) + Math.abs(this.land.height(x, z + 0.8) - y) > 0.72; }
 
@@ -187,11 +208,11 @@ export class Gen {
       const h = (k) => hash2(tx * 311 + j * n + i, tz * 173 + k * 11, k + 40), x = tx * T + (i + h(1)) * G, z = tz * T + (j + h(2)) * G;
       const f = this.wood(x, z), [, aut, pass, des] = this.W; if (h(3) > f * 0.97 + 0.03 || des > 0.5) continue;
       const alt = Math.abs(x - land.axisX(z)); if (alt > 2600) continue;
-      const y = land.height(x, z, info); if (info.edge < 9) continue;
+      const y = land.height(x, z, info); if (info.edge < 9 || !this.free(x, z, info)) continue;
       const sl = Math.abs(land.natural(x + 4, z) - land.natural(x - 4, z)) / 8 + Math.abs(land.natural(x, z + 4) - land.natural(x, z - 4)) / 8;
       if (sl > 0.85 || y > 330 + 60 * h(4) - 90 * pass) continue;
-      const birch = smoothstep(0.12, 0.42, noise2(x / 190 + 40, z / 190)) * (1 - smoothstep(300, 700, alt)), u = h(6);
-      a.push(x - tx * T, y - 0.3, z - tz * T, lerp(0.95, 1.5, h(5)), h(7) * 6.283, h(8), h(9) < Math.max(birch * 0.6 * (1 - pass), aut * 0.78) ? 6 : u < 0.6 ? 0 : u < 0.85 ? 1 : u < 0.93 ? 2 : 3);
+      const birch = smoothstep(0.12, 0.42, noise2(x / 190 + 40, z / 190)) * (1 - smoothstep(300, 700, alt)), u = h(6), st = stand(x, z, this.st), m = h(10); let grown = -1; if (m < 0.86 * st.birch * (1 - smoothstep(260, 560, alt)) * (1 - 0.8 * pass)) grown = u < 0.62 ? 10 : 11; else if (m < 0.84 * st.pine * (1 - 0.55 * aut) * (1 - smoothstep(500, 900, alt))) grown = u < 0.7 ? 12 : 13;
+      a.push(x - tx * T, y - 0.3, z - tz * T, lerp(0.95, 1.5, h(5)), h(7) * 6.283, h(8), grown >= 0 ? grown : h(9) < Math.max(birch * 0.6 * (1 - pass), aut * 0.78) ? 6 : u < 0.6 ? 0 : u < 0.85 ? 1 : u < 0.93 ? 2 : 3);
     }
     return new Float32Array(a);
   }
@@ -202,8 +223,8 @@ export class Gen {
     for (let i = 0; i < count; i++) {
       const x = gx * T + hash2(gx * 37 + i, gz, 21) * T, z = gz * T + hash2(gx, gz * 41 + i, 22) * T;
       const y = land.height(x, z, info), e = info.edge;
-      if (e < 0.55) continue;
-      const f = this.wood(x, z), [, , pass, des] = this.W; if (pass > 0.15 && e < 22 && this.sheer(x, z, y)) continue; const c = noise2(x / 5.5, z / 5.5) + 0.5 * noise2(x / 1.7, z / 1.7);
+      if (e < 0.55) { if (info.sf === 6 && info.sw > 0.6 && Math.abs(info.lat) < 0.42 && !info.roof && this.land.road.pt(info.s).sn < 0.5 && hash2(gx * 17 + i, gz * 13, 23) < 0.85) a.push(x - gx * T, y - 0.03, z - gz * T, 0.42 + 0.3 * hash2(i, gx + gz * 3, 24), hash2(i, gz * 5 + gx, 25) * 6.283, hash2(i, gz + gx * 7, 26)); continue; }
+      if (!this.free(x, z, info)) continue; const f = this.wood(x, z), [, , pass, des] = this.W; if (pass > 0.15 && e < 22 && this.sheer(x, z, y)) continue; const c = noise2(x / 5.5, z / 5.5) + 0.5 * noise2(x / 1.7, z / 1.7);
       const u = hash2(gx * 17 + i, gz * 13, 23);
       const verge = smoothstep(0.5, 1.4, e) * (1 - smoothstep(3.5, 9, e));
       const dens = (lerp(0.95, 0.30, f) * smoothstep(-0.75, 0.25, c) + verge * 0.55) * (1 - 0.6 * pass) * (1 - des) + des * 0.30 * smoothstep(0.25, 0.75, c);

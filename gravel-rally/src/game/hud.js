@@ -1,7 +1,7 @@
 // On-screen instruments: rev counter, distance, pace notes and pop-ups.
 import { clamp, lerp, damp } from '../core/util.js';
 import { Notes, COLOR } from './notes.js';
-const $ = (i) => document.getElementById(i), F = (w, s) => `${w} ${s}px "Barlow Condensed","Arial Narrow",sans-serif`;
+const $ = (i) => document.getElementById(i), num = (v) => Math.round(v).toLocaleString('en-US'), F = (w, s) => `${w} ${s}px "Barlow Condensed","Arial Narrow",sans-serif`;
 export class Hud {
   constructor() { this.dial = $('dial'); this.g = this.dial.getContext('2d'); this.r = 0; this.key = ''; this.kmT = ''; }
   setCar(spec) {
@@ -28,17 +28,34 @@ export class Hud {
     for (const n of road.corners) if (n.end > a && n.s < b && n.grade < 6) line(Math.max(a, n.s), Math.min(b, n.end), COLOR[n.grade], R * 0.105);
     for (const p of road.puddles) if (!p.ford && p.s > a && p.s < b && p.rs * p.rl > 2.4) { const r = road.pt(p.s), q = at(r.x + Math.cos(r.th) * p.lat, r.z - Math.sin(r.th) * p.lat); g.fillStyle = '#2f97d6'; g.beginPath(); g.arc(q[0], q[1], R * (p.rl > 3 ? 0.05 : 0.028), 0, 7); g.fill(); }
     for (const f of road.features) if (f.s > a && f.s < b && (f.type === 'jump' || f.type === 'bumps')) { const r = road.pt(f.s), q = at(r.x, r.z), z = R * 0.085; g.fillStyle = '#fff'; g.strokeStyle = '#0b1013'; g.lineWidth = R * 0.025; g.beginPath(); g.moveTo(q[0], q[1] - z); g.lineTo(q[0] + z, q[1] + z * 0.75); g.lineTo(q[0] - z, q[1] + z * 0.75); g.closePath(); g.stroke(); g.fill(); }
+    for (const s of this.checks || []) if (s > a && s < b) { const r = road.pt(s), l = at(r.x + Math.cos(r.th) * 13, r.z - Math.sin(r.th) * 13), m = at(r.x - Math.cos(r.th) * 13, r.z + Math.sin(r.th) * 13); for (const [w, col] of [[0.075, '#0b1013'], [0.045, '#ffd23c']]) { g.strokeStyle = col; g.lineWidth = R * w; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(m[0], m[1]); g.stroke(); } }
     if (Math.abs(car.lat) > 9) { const r = road.pt(s0), q = at(r.x, r.z); g.setLineDash([R * 0.05, R * 0.05]); g.strokeStyle = '#ff6a5e'; g.lineWidth = R * 0.03; g.beginPath(); g.moveTo(R, R * 1.32); g.lineTo(q[0], q[1]); g.stroke(); g.setLineDash([]); }
     g.translate(R, R * 1.32); let h = head - y; g.rotate(-h); g.fillStyle = '#ff4a35'; g.strokeStyle = '#fff'; g.lineWidth = R * 0.03; g.beginPath(); g.moveTo(0, -R * 0.15); g.lineTo(R * 0.10, R * 0.11); g.lineTo(0, R * 0.055); g.lineTo(-R * 0.10, R * 0.11); g.closePath(); g.stroke(); g.fill(); g.restore();
     g.lineWidth = R * 0.03; g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(R, R, R * 0.965, 0, 7); g.stroke();
   }
-  /** Runs while the car is sideways. */
-  slide(t, deg, n = 1) { const e = $('slide'), on = t > 0; if (on) { const k = t.toFixed(1); if (k !== this.slT) { this.slT = k; e.firstElementChild.textContent = k + ' s'; e.lastElementChild.textContent = deg + '°' + (n > 1 ? ` ×${n}` : ''); e.style.setProperty('--k', Math.min(1, t / 4)); } } if (on !== this.slOn) { this.slOn = on; e.classList.toggle('on', on); } }
   distance(m, best) { const t = (m / 1000).toFixed(m < 1e5 ? 1 : 0); if (t !== this.kmT) { this.kmT = t; $('km').textContent = t; } const b = best > 100 ? `Best ${(best / 1000).toFixed(1)} km` : ''; if (b !== this.bT) { this.bT = b; $('best').textContent = b; } }
+  /** The run so far, top right. It counts up to what has just been banked. */
+  score(n, best, snap = false) {
+    const from = this.scN ?? 0; if (snap) this.scN = n; else if (n !== from) this.scN = Math.abs(n - from) < 25 ? n : from + (n - from) * 0.09; const t = num(this.scN); if (t !== this.scT) { this.scT = t; $('sc').textContent = t; } const b = best > 0 ? `Best ${num(best)}` : ''; if (b !== this.scB) { this.scB = b; $('scbest').textContent = b; }
+  }
+  /** What is not banked yet: { pts, x, k: time left before it is, 0 to 1, what }. null: nothing, with what became of it. */
+  chain(c, end = 0, big = false) {
+    const e = $('chain'); if (c) { if (this.chE) { this.chE = 0; e.classList.remove('won', 'lost'); } if (!this.chOn) { this.chOn = true; e.classList.add('on'); } const p = num(c.pts); if (p !== this.chP) { this.chP = p; $('ch-n').textContent = p; } if (c.x !== this.chX) { this.chX = c.x; const x = $('ch-x'); x.textContent = c.x > 1 ? `×${c.x}` : ''; x.style.animation = 'none'; void x.offsetWidth; x.style.animation = ''; e.style.setProperty('--x', Math.min(1, (c.x - 1) / 7)); } if (c.what !== this.chW) { this.chW = c.what; $('ch-w').textContent = c.what; } e.style.setProperty('--k', c.k.toFixed(3)); return; }
+    if (!end) { if (this.chOn) { this.chOn = false; e.classList.remove('on', 'won', 'lost'); } return; }
+    this.chOn = false; this.chX = this.chP = this.chW = null; $('ch-n').textContent = (end > 0 ? '+' : '−') + num(Math.abs(end)); $('ch-x').textContent = ''; $('ch-w').textContent = end > 0 ? (big ? 'Best chain yet' : 'Banked') : 'Lost'; e.style.setProperty('--k', 0); e.classList.remove('won', 'lost'); void e.offsetWidth; e.classList.add(end > 0 ? 'won' : 'lost'); const id = (this.chE = performance.now()); setTimeout(() => { if (this.chE === id) { this.chE = 0; e.classList.remove('on', 'won', 'lost'); } }, 1300);
+  }
+  /** Seconds left, and how far it is to the next checkpoint. null: no clock in this run. */
+  clock(left, away) {
+    const e = $('clock'), on = left !== null; if (on !== this.ckOn) { this.ckOn = on; e.hidden = !on; $('hud').classList.toggle('timed', on); } if (!on) return; const t = left < 10 ? left.toFixed(1) : left < 60 ? String(Math.ceil(left)) : `${Math.floor(Math.ceil(left) / 60)}:${String(Math.ceil(left) % 60).padStart(2, '0')}`; if (t !== this.ckT) { this.ckT = t; $('ck').textContent = t; e.classList.toggle('low', left < 10); }
+    const d = away == null ? '' : `Checkpoint ${away < 1000 ? Math.round(away / 10) * 10 + ' m' : (away / 1000).toFixed(1) + ' km'}`; if (d !== this.ckD) { this.ckD = d; $('ckd').textContent = d; }
+  }
+  clockPlus(t) { const e = $('ckp'); e.textContent = `+${t}`; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
+  /** key: which key brakes, for as long as that is news. */
+  brake(on, key = '') { if (on === this.brOn) return; this.brOn = on; const e = $('brake'); if (on) { e.firstElementChild.textContent = 'Brake'; e.lastElementChild.textContent = key; } e.classList.toggle('on', on); $('notes').classList.toggle('hot', on); }
   notes(list, s) { // rebuild only when the set of notes changes; distances tick on their own
-    const L = list.filter((n) => n.end > s + 2 && n.s - s < 420).slice(0, 3), k = L.map((n) => n.s | 0).join(); if (k !== this.key) { this.key = k; $('notes').innerHTML = L.map((n) => { const i = Notes.icon(n); return `<div class="n" style="color:${i.col}">${i.svg}<b>${i.txt}</b>${i.sub ? `<small>${i.sub}</small>` : ''}<em></em></div>`; }).join(''); this.em = [...$('notes').querySelectorAll('em')]; } L.forEach((n, i) => { const d = n.s - s, t = d > 12 ? Math.round(d / 10) * 10 + ' m' : ''; if (this.em[i] && this.em[i].textContent !== t) this.em[i].textContent = t; });
+    const L = list.filter((n) => !n.quiet && n.end > s + 2 && n.s - s < 420).slice(0, 3), k = L.map((n) => n.s | 0).join(); if (k !== this.key) { this.key = k; $('notes').innerHTML = L.map((n) => { const i = Notes.icon(n); return `<div class="n" style="color:${i.col}">${i.svg}<b>${i.txt}</b>${i.sub ? `<small>${i.sub}</small>` : ''}<em></em></div>`; }).join(''); this.em = [...$('notes').querySelectorAll('em')]; } L.forEach((n, i) => { const d = n.s - s, t = d > 12 ? Math.round(d / 10) * 10 + ' m' : ''; if (this.em[i] && this.em[i].textContent !== t) this.em[i].textContent = t; });
   }
   pop(txt, sub = '', secs = 0) { const p = document.createElement('p'); p.textContent = txt; if (sub) { const s = document.createElement('small'); s.textContent = sub; p.append(s); } const h = $('pop'); while (h.children.length > 1) h.firstChild.remove(); h.append(p); if (secs) p.style.animationDuration = secs + 's'; setTimeout(() => p.remove(), secs ? secs * 1000 : 1900); }
   hint(t) { const h = $('hint'); if (t) h.textContent = t; h.classList.toggle('on', !!t); }
-  count(t) { const c = $('count'); c.innerHTML = ''; if (t) { const s = document.createElement('span'); s.textContent = t; c.append(s); } }
+  count(t) { const c = $('count'); c.innerHTML = ''; if (t) { const s = document.createElement('span'); s.textContent = t; if (String(t).length > 3) s.className = 'long'; c.append(s); } }
 }

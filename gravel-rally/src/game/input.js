@@ -10,7 +10,7 @@ export class Input {
   }
   take() { const p = this.pressed; this.pressed = []; return p; }
   poll(dt, speed) {
-    const M = this.keys.map, K = (a) => M[a].some((c) => c && this.k.has(c)), T = this.touch; let l = K('left') || T.l ? 1 : 0, r = K('right') || T.r ? 1 : 0, up = K('gas') || T.t ? 1 : 0, dn = K('brake') || T.b ? 1 : 0, hb = K('hand') || T.h ? 1 : 0;
+    const M = this.keys.map, K = (a) => M[a].some((c) => c && this.k.has(c)), T = this.touch; let l = K('left') || T.l ? 1 : 0, r = K('right') || T.r ? 1 : 0, up = K('gas') || T.t ? 1 : 0, dn = K('brake') || T.b ? 1 : 0, hb = K('hand') || T.h ? 1 : 0; this.held = l + 2 * r + 4 * up + 8 * dn + 16 * hb;
     // Keys are on or off; ease them in so small taps give small corrections.
     const want = l - r, rate = want === 0 ? 7.5 : Math.sign(want) !== Math.sign(this.steer) && this.steer ? 11 : 4.6 - 1.4 * sat(speed / 45); this.steer += clamp(want - this.steer, -rate * dt, rate * dt); this.thr += clamp(up - this.thr, -10 * dt, 7 * dt); this.brk += clamp(dn - this.brk, -12 * dt, 6 * dt);
     let o = { steer: this.steer, throttle: this.thr, brake: this.brk, hand: hb };

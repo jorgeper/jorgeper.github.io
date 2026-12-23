@@ -17,21 +17,24 @@ export const SOIL = {
   sand: { kc: 0.99, kphi: 1528, n: 1.1, c: 1.04, phi: 28, gamma: 15.5, cap: 0.11, out: 0.5 },  // dry sand, after Wong
   snow: { kc: 6.16, kphi: 149, n: 1.53, c: 0.8, phi: 18, gamma: 3, cap: 0.036, out: 0.06 },   // a loose skin on a packed road
   deep: { kc: 6.16, kphi: 149, n: 1.53, c: 0.8, phi: 18, gamma: 2.2, cap: 0.24, out: 0.12 },  // 34 cm at 130 kg/m3, squeezed to 500
+  clay: { kc: 13.1, kphi: 2100, n: 0.85, c: 2.4, phi: 20, gamma: 17.5, cap: 0.024, out: 0.4 },     // baked hard, until it rains
+  pale: { kc: 40, kphi: 2300, n: 1.1, c: 0.6, phi: 34, gamma: 16.5, cap: 0.045, out: 0.45 },       // deep loose chippings
 };
+for (const k of ['tar', 'cob', 'wood']) SOIL[k] = { kc: 0, kphi: 1e7, n: 1, c: 0, phi: 0, gamma: 0, cap: 0, out: 0 };   // these do not give
 for (const s of Object.values(SOIL)) { s.kp = Math.tan((45 + s.phi / 2) * rad) ** 2; s.k = s.kc / TYRE + s.kphi; }
 
 /** Clay loses its strength quickly as it takes on water. */
-const strength = (surf, mud, wet) => (surf === 'mud' ? 0.62 * Math.exp(-1.25 * clamp((mud - 0.5) * 2, 0, 1.3)) : surf === 'gravel' ? 1 - 0.55 * wet : surf === 'grass' ? 1 - 0.5 * wet : 1);
+const strength = (surf, mud, wet) => (surf === 'mud' ? 0.62 * Math.exp(-1.25 * clamp((mud - 0.5) * 2, 0, 1.3)) : surf === 'gravel' ? 1 - 0.55 * wet : surf === 'grass' || surf === 'pale' ? 1 - 0.5 * wet : surf === 'clay' ? 1 - 0.75 * wet : 1);
 
 /** Depth at which the ground carries the wheel. fz in newtons, k is the slip ratio, z the depth it is at now. */
 export function sinkage(surf, fz, k, z, r, mud, wet, loose) {
   const S = SOIL[surf], len = 0.12 + Math.sqrt(2 * r * Math.max(z, 0.002)), p = fz / 1000 / (TYRE * len);
   const z0 = Math.pow(p / (S.k * strength(surf, mud, wet)), 1 / S.n);
-  return Math.min(z0 * (1 + 0.6 * Math.min(Math.abs(k), 1.4)), S.cap * loose * (surf === 'gravel' ? 1 + 0.8 * wet : surf === 'mud' ? 0.55 + 0.45 * sat((mud - 0.5) * 2.2) : 1));
+  return Math.min(z0 * (1 + 0.6 * Math.min(Math.abs(k), 1.4)), S.cap * loose * (surf === 'gravel' ? 1 + 0.8 * wet : surf === 'clay' ? 1 + 2.4 * wet : surf === 'mud' ? 0.55 + 0.45 * sat((mud - 0.5) * 2.2) : 1));
 }
 
-/** Force (N) spent squeezing ground from an existing rut of depth z0 down to z. */
-export const compaction = (surf, z, z0, mud, wet) => { const S = SOIL[surf], n = S.n + 1; return z <= z0 ? 0 : (1000 * TYRE * S.k * strength(surf, mud, wet) * (z ** n - Math.max(0, z0) ** n)) / n; };
+/** Force (N) spent squeezing ground from an existing rut of depth z0 down to z. Stone and tar give nothing, even while a wheel is still climbing out of sand. */
+export const compaction = (surf, z, z0, mud, wet) => { const S = SOIL[surf], n = S.n + 1; return z <= z0 || !S.cap ? 0 : (1000 * TYRE * S.k * strength(surf, mud, wet) * (z ** n - Math.max(0, z0) ** n)) / n; };
 
 /** Force (N) with which a wall of soil z deep and len long resists being pushed along. */
 export const bulldoze = (surf, z, len) => { const S = SOIL[surf]; return 1000 * len * (0.5 * S.gamma * z * z * S.kp + 2 * S.c * z * Math.sqrt(S.kp)) * (surf === 'mud' ? 0.55 : 1); };

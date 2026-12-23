@@ -14,11 +14,14 @@
 
 <div id="hud" hidden>
   <div id="dist"><b id="km">0.0</b><span>km</span><small id="best"></small></div>
+  <div id="clock" hidden><b id="ck">60</b><i id="ckp"></i><small id="ckd"></small></div>
+  <div id="score"><b id="sc">0</b><span>points</span><small id="scbest"></small></div>
   <div id="notes" aria-live="off"></div>
+  <div id="brake" aria-live="off"><b></b><span></span></div>
   <div id="pop" aria-live="polite"></div>
   <canvas id="dial" width="260" height="260"></canvas>
   <canvas id="map" width="190" height="190"></canvas>
-  <div id="slide"><b></b><small></small></div>
+  <div id="chain" aria-live="off"><p><b id="ch-n"></b><i id="ch-x"></i></p><div id="ch-bar"><i></i></div><small id="ch-w"></small></div>
   <div id="hint"></div>
   <div id="count"></div>
 </div>
@@ -28,15 +31,29 @@
   <h1>Gravel Rally</h1>
   <div id="loadbox"><div id="bar"><i></i></div><p id="loadtxt">Loading the forest</p></div>
   <div id="pick">
-    <fieldset id="cars"><legend>Car</legend>
-      <label><input type="radio" name="car" id="car-mk2" value="mk2" checked><span><b>RS 2000</b>1976, rear-wheel drive, 250 hp. Loud, light and always sideways.</span></label>
+    <div id="ride"><fieldset id="cars"><legend>Car</legend>
+      <label><input type="radio" name="car" id="car-mk2" value="mk2" checked><span><b>RS 2000</b>1976, rear-wheel drive. Loud, light and always sideways.</span></label>
       <label><input type="radio" name="car" id="car-wrc" value="wrc"><span><b>RS WRC</b>2001, four-wheel drive, turbo. Much faster, much more grip.</span></label>
     </fieldset>
+      <fieldset id="engines" class="seg"><legend>Engine <small id="enginetxt"></small></legend>
+        <label><input type="radio" name="engine" id="engine-stock" value="stock"><span>Standard</span></label>
+        <label><input type="radio" name="engine" id="engine-tuned" value="tuned" checked><span>Tuned</span></label>
+        <label><input type="radio" name="engine" id="engine-monster" value="monster"><span>Monster</span></label>
+      </fieldset></div>
     <div id="world">
+      <fieldset id="runs" class="seg two"><legend>Run <small id="runtxt"></small></legend>
+        <label><input type="radio" name="run" id="run-clock" value="clock" checked><span>Against the clock</span></label>
+        <label><input type="radio" name="run" id="run-free" value="free"><span>No clock</span></label>
+      </fieldset>
       <fieldset id="modes" class="seg"><legend>Driving <small id="modetxt"></small></legend>
         <label><input type="radio" name="mode" id="mode-arcade" value="arcade"><span>Arcade</span></label>
         <label><input type="radio" name="mode" id="mode-rally" value="rally"><span>Rally</span></label>
         <label><input type="radio" name="mode" id="mode-real" value="real"><span>Real</span></label>
+      </fieldset>
+      <fieldset id="levels" class="seg"><legend>Difficulty <small id="leveltxt"></small></legend>
+        <label><input type="radio" name="level" id="level-easy" value="easy"><span>Easy</span></label>
+        <label><input type="radio" name="level" id="level-medium" value="medium" checked><span>Medium</span></label>
+        <label><input type="radio" name="level" id="level-hard" value="hard"><span>Hard</span></label>
       </fieldset>
       <fieldset id="from" class="seg two"><legend>Drive from</legend>
         <label><input type="radio" name="from" id="from-out" value="out" checked><span>Outside</span></label>
@@ -63,6 +80,8 @@
       </div>
       <details id="trip"><summary>On the way <b id="trips"></b></summary>
         <label class="rng"><span>New places</span><input type="range" id="r-tour" min="0" max="100" step="5"><output id="v-tour"></output></label>
+        <label class="rng"><span>Road surfaces</span><input type="range" id="r-roads" min="0" max="100" step="5"><output id="v-roads"></output></label>
+        <label class="rng"><span>Sights</span><input type="range" id="r-sights" min="0" max="100" step="5"><output id="v-sights"></output></label>
         <label class="rng"><span>Weather turns</span><input type="range" id="r-change" min="0" max="100" step="5"><output id="v-change"></output></label>
       </details>
       <details id="tune"><summary>How wild is it? <b id="wild">Lively</b></summary>
@@ -97,14 +116,15 @@
   <div class="cols"><div class="set">
     <label><input type="checkbox" id="o-sound" checked> Sound</label>
     <label><input type="checkbox" id="o-voice" checked> Co-driver</label>
-    <label><input type="checkbox" id="o-auto" checked> Automatic gears <small id="h-gears">otherwise E up, Q down</small></label>
+    <label><input type="checkbox" id="o-auto" checked> Automatic gears <small id="h-gears">turn off to shift yourself: E up, Q down</small></label>
     <label><input type="checkbox" id="o-map" checked> Map</label>
     <label><input type="checkbox" id="o-glare" checked> Lens glare <small>sun and headlamps</small></label>
     <label><input type="checkbox" id="o-wipe" checked> Automatic wiper <small id="h-wipe2">or press F</small></label>
+    <label id="l-box" hidden><input type="checkbox" id="o-box" checked> Record my drives <small>kept on this computer</small></label>
     <label>Graphics <select id="o-gfx"><option value="auto">Automatic</option><option value="ultra">Ultra</option><option value="high">High</option><option value="med">Balanced</option><option value="low">Fast</option></select></label>
     <button id="p-keys" type="button" class="quiet">Change the controls</button>
   </div><div id="p-world"></div></div>
-  <button id="p-go">Keep driving</button><button id="p-replay" class="quiet">Watch the replay</button><button id="p-look" class="quiet">Look at your car</button><button id="p-menu" class="quiet">New road or car</button>
+  <button id="p-go">Keep driving</button><button id="p-replay" class="quiet">Watch the replay</button><button id="p-look" class="quiet">Look at your car</button><button id="p-again" class="quiet">Start again</button><button id="p-menu" class="quiet">New road or car</button>
   <p id="credit">Co-driver voice made from the <a href="https://www.openslr.org/83/" target="_blank" rel="noopener">UK and Ireland English Dialect speech data set</a> by Google, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, filtered to sound like an intercom. Scans by Poly Haven, CC0.</p>
 </dialog>
 
@@ -117,12 +137,15 @@
 </dialog>
 
 <section id="look" hidden aria-labelledby="look-h">
-  <div id="look-card"><h2 id="look-h"></h2><p id="look-line"></p><dl id="look-list"></dl></div>
+  <div id="look-card"><h2 id="look-h"></h2><p id="look-line"></p><div id="look-score" hidden><b></b><span></span></div><dl id="look-list"></dl>
+    <div id="rate" hidden><p id="rate-q">How was that drive? <small id="rate-s" aria-live="polite"></small></p>
+      <div id="rate-b" role="group" aria-labelledby="rate-q"><button type="button" data-v="1">Boring</button><button type="button" data-v="2">OK</button><button type="button" data-v="3">Fun</button><button type="button" data-v="4">Amazing</button></div>
+      <input type="text" id="rate-w" maxlength="600" aria-label="What would make it more fun?" placeholder="What would make it more fun?"></div></div>
   <div id="look-bar">
     <div id="look-at"><button data-at="front">Whole car</button><button data-at="nose">Nose</button><button data-at="glass">Windscreen</button><button data-at="side">Side</button><button data-at="back">Tail</button><button data-at="top">From above</button></div>
     <button id="look-photo">Save a picture</button>
     <span></span>
-    <button id="look-replay">Watch the replay</button><button id="look-back">Keep driving</button><button id="look-new">New road or car</button>
+    <button id="look-replay">Watch the replay</button><button id="look-again">Same road again</button><button id="look-back">Keep driving</button><button id="look-new">New road or car</button>
   </div>
 </section>
 

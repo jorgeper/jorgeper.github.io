@@ -4,7 +4,7 @@ const DEG = Math.PI / 180;
 export const CARS = {
   mk2: {
     id: 'mk2',
-    name: 'RS 2000',
+    name: 'RS 2000', hp: 250,
     sub: '1976 · Group 4 · rear-wheel drive',
     mass: 1080,
     inertia: [1420, 1560, 410], // pitch, yaw, roll
@@ -34,7 +34,7 @@ export const CARS = {
   },
   wrc: {
     id: 'wrc',
-    name: 'RS WRC',
+    name: 'RS WRC', hp: 300,
     sub: '2001 · World Rally Car · four-wheel drive',
     mass: 1230,
     inertia: [1650, 1820, 480],
@@ -68,11 +68,28 @@ export const CARS = {
 // How the game treats you. assist: the slide control, traction and brake aids. guide: steers you back towards
 // the road and slows you for corners that are too tight. grip: a multiplier. dent: how easily the car breaks.
 // hurt: how much a broken car shows it in the way it drives. power: power slides, big and held for you, that keep their speed.
+// The rest is what a keyboard needs, and Real does without. calm: a tap on the arrows bends a slide instead of throwing
+// the tail about. steady: takes the wag out of the tail. care: how much of the guide there is for those who ask for it. stop: stronger brakes. bite: turns in better. soft: takes jumps on its springs, not on its belly.
 export const MODES = {
-  arcade: { name: 'Arcade', assist: 1, guide: 1, power: 1, grip: 1.10, dent: 0.35, hurt: 0 },
-  rally: { name: 'Rally', assist: 1, guide: 0, power: 0.65, grip: 1, dent: 1, hurt: 0.35 },
-  real: { name: 'Real', foot: 0.8, assist: 0.6, guide: 0, power: 0, grip: 0.96, dent: 1.15, hurt: 1 },
+  arcade: { name: 'Arcade', assist: 1, guide: 1, power: 1, grip: 1.10, dent: 0.3, hurt: 0, calm: 1, steady: 0, care: 0, stop: 1, bite: 1, soft: 1 },
+  rally: { name: 'Rally', assist: 1, guide: 0, power: 0.65, grip: 1, dent: 0.7, hurt: 0.25, calm: 0.85, steady: 0.85, care: 0.9, stop: 0.8, bite: 1, soft: 0.8 },
+  real: { name: 'Real', foot: 0.8, assist: 0.6, guide: 0, power: 0, grip: 0.96, dent: 1.15, hurt: 1, calm: 0, steady: 0, care: 0, stop: 0, bite: 0, soft: 0 },
 };
+// How hard it is, on top of the mode. slow: the car brakes for corners by itself. edge: nudges you back from the edge of the road.
+// follow: how closely an Arcade slide keeps to the bend. sign: says when to brake. dent: how easily the car breaks. Real has no levels.
+export const LEVELS = {
+  easy: { name: 'Easy', slow: 1, edge: 1, follow: 1, sign: true, dent: 1 },
+  medium: { name: 'Medium', slow: 0, edge: 0.5, follow: 0.8, sign: true, dent: 1 },
+  hard: { name: 'Hard', slow: 0, edge: 0, follow: 0.55, sign: false, dent: 1.4 },
+};
+// What is under the bonnet. torque: times the car's own. gear: longer gears, to make use of it. top: how fast slides pull up to.
+// shove: a push down the road on top (m/s2), where the driving is for fun: loose ground cannot take all that power through the tyres. stop: brakes to match.
+export const ENGINES = {
+  stock: { name: 'Standard', torque: 1, gear: 1, top: 1, shove: 0, stop: 1 },
+  tuned: { name: 'Tuned', torque: 1.36, gear: 0.93, top: 1.13, shove: 1.6, stop: 1.08 },
+  monster: { name: 'Monster', torque: 1.8, gear: 0.84, top: 1.3, shove: 3.4, stop: 1.18 },
+};
+export const NO_LEVEL = { name: '', slow: 0, edge: 0, follow: 0, sign: false, dent: 1 };
 export const SURF = {
   gravel: { mu: 1.0, peak: 0.16, tail: 1.27, drag: 0.018 },
   mud: { mu: 0.87, peak: 0.19, tail: 1.25, drag: 0.020 },
@@ -80,4 +97,10 @@ export const SURF = {
   snow: { mu: 0.80, peak: 0.20, tail: 1.2, drag: 0.022 },      // packed, on studded tyres
   deep: { mu: 0.64, peak: 0.24, tail: 1.22, drag: 0.030 },     // the bank beside the road
   sand: { mu: 0.76, peak: 0.24, tail: 1.16, drag: 0.032 },     // dry and loose: no bite, but it never lets go suddenly
+  // wet: what rain takes away. play: the same surface where the driving is for fun, so that a slide carries on across the join.
+  tar: { mu: 1.13, peak: 0.13, tail: 1.2, drag: 0.012, wet: 0.13, play: { mu: 1.03, peak: 0.155, tail: 1.26, drag: 0.012, wet: 0.08 } },
+  cob: { mu: 0.94, peak: 0.145, tail: 1.24, drag: 0.016, wet: 0.2, play: { mu: 1.02, peak: 0.16, tail: 1.27, drag: 0.015, wet: 0.1 } },
+  clay: { mu: 1.0, peak: 0.155, tail: 1.25, drag: 0.016, wet: 0.2, play: { mu: 1.0, peak: 0.16, tail: 1.27, drag: 0.016, wet: 0.1 } },
+  pale: { mu: 0.92, peak: 0.185, tail: 1.25, drag: 0.024, wet: 0.03 },
+  wood: { mu: 0.96, peak: 0.15, tail: 1.24, drag: 0.014, wet: 0.24, play: { mu: 1.0, peak: 0.16, tail: 1.27, drag: 0.014, wet: 0.1 } },
 };

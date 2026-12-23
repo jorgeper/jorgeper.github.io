@@ -329,7 +329,7 @@ export class Pipeline {
 
   /** Mirror the scene in a horizontal plane for puddles and wet mud. */
   reflect(scene, cam, planeY) {
-    const m = this.mirror, C = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld);
+    const m = this.mirror, C = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld); U.uReflY.value = planeY;
     if (C.y - planeY < 0.03) { U.uReflectOn.value = 0; return; }
     const R = new THREE.Matrix4().set(1, 0, 0, 0, 0, -1, 0, 2 * planeY, 0, 0, 1, 0, 0, 0, 0, 1);
     // Reflect the camera, then flip its own X so triangles keep their winding.

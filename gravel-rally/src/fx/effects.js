@@ -9,7 +9,9 @@ import { Lens } from './lens.js';
 import { clamp, lerp, sat, smoothstep, damp } from '../core/util.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * Math.random();
+const DUST0 = [0.50, 0.40, 0.29], STONE0 = [0.36, 0.32, 0.28], MUDS0 = [0.17, 0.112, 0.066], MUDC0 = [0.20, 0.138, 0.085];
 const DUST = [0.50, 0.40, 0.29], MUDC = [0.20, 0.138, 0.085], WATER = [0.63, 0.595, 0.53], STONE = [0.36, 0.32, 0.28], MIST = [0.72, 0.68, 0.61];
+const SMOKE = [0.66, 0.66, 0.68], CLAYD = [0.60, 0.30, 0.17], CLAYM = [0.30, 0.088, 0.036], PALED = [0.74, 0.70, 0.62], PALES = [0.72, 0.68, 0.60];
 const SNOW = [0.80, 0.85, 0.92], SLUSH = [0.60, 0.65, 0.70], MUDW = [0.27, 0.18, 0.105], MILKY = [0.60, 0.48, 0.345], MUDS = [0.17, 0.112, 0.066];
 // What the ground is made of changes along the way, so the colours above are the ones in use right now.
 const HOME = { DUST: [...DUST], MUDC: [...MUDC], WATER: [...WATER], STONE: [...STONE], MUDW: [...MUDW], MUDS: [...MUDS] }, RED = { DUST: [0.62, 0.36, 0.20], MUDC: [0.40, 0.19, 0.09], WATER: [0.60, 0.44, 0.32], STONE: [0.42, 0.25, 0.16], MUDW: [0.36, 0.19, 0.10], MUDS: [0.28, 0.13, 0.065] };
@@ -80,7 +82,7 @@ void main(){
 
   /** Called once per drawn frame. */
   update(dt, car, model, camera, origin, shadows) {
-    const P = this.p, wh = car.wheels, sp = car.speed, vx = car.vel.x, vz = car.vel.z, ox = origin.x, oz = origin.z, L = this.level, wet = U.uWet.value, rain = U.uRain.value, fall = U.uFall.value, E = this.E, Es = Math.sqrt(E), snowy = this.snow > 0.5, sandy = this.des > 0.5; dt = Math.min(dt, 0.05);
+    const P = this.p, wh = car.wheels, sp = car.speed, vx = car.vel.x, vz = car.vel.z, ox = origin.x, oz = origin.z, L = this.level, wet = U.uWet.value, open = 1 - (this.cover || 0), rain = U.uRain.value * open, fall = U.uFall.value * open, E = this.E, Es = Math.sqrt(E), snowy = this.snow > 0.5, sandy = this.des > 0.5; dt = Math.min(dt, 0.05);
     if (this.ox !== ox || this.oz !== oz) { P.clear(); this.spray.clear(); for (const b of this.blobs) b.w = 0; this.ox = ox; this.oz = oz; }
     this.vx = vx; this.vz = vz; let dust = 0, stones = 0, mud = 0, water = 0, burst = 0, powder = 0, murk = 0; const X = car.X, Z = car.Z;
     for (const w of wh) {
@@ -115,13 +117,20 @@ void main(){
         const deep = w.surf === 'deep' ? 1 : 0, q = (0.5 * roll + 1.0 * act + deep * 0.9 * roll) * (deep ? 0.8 : rear); powder = Math.max(powder, q); dust = Math.max(dust, q * 0.55); so_.q = (q * 0.42 + cutting * 1.6 + deep * 0.6 * roll) * Es; so_.col = SNOW;
         a.d += dt * 52 * q * Es * this.amount; while (a.d > 1) { a.d--; const f = R(), c = rr(0.92, 1.05); P.emit(x - vx * dt * f + rr(-0.15, 0.15), y + 0.12, z - vz * dt * f + rr(-0.15, 0.15), tx * rr(0.5, 1.2) + rr(-0.8, 0.8), rr(0.7, 2.1) + (act + deep) * 1.4, tz * rr(0.5, 1.2) + rr(-0.8, 0.8), rr(1.0, 2.4), rr(0.18, 0.36), (rr(1.0, 2.1) + (act + deep) * 0.9) * (0.75 + 0.25 * Es), 1.9, 0.7, [SNOW[0] * c, SNOW[1] * c, SNOW[2] * c], (0.24 + 0.26 * act) * sat(0.4 + q), KIND.DUST, y); }
         a.s += dt * (90 * act + 26 * roll + deep * 60 * roll + 70 * cutting) * E * (deep ? 1 : rear); while (a.s > 1) { a.s--; const c = rr(0.85, 1.05), big = R() ** 3; P.emit(x + rr(-0.12, 0.12), y + 0.06, z + rr(-0.12, 0.12), tx * rr(0.6, 1.6) + rr(-1.2, 1.2) + lx * side * rr(0, deep * 2), rr(1, 4.2) * (0.5 + 0.6 * act + 0.5 * deep * roll), tz * rr(0.6, 1.6) + rr(-1.2, 1.2) + lz * side * rr(0, deep * 2), rr(0.5, 1.2), 0.010 + 0.05 * big, 0.010 + 0.03 * big, 0.5, 9.8, [SNOW[0] * c, SNOW[1] * c, SNOW[2] * c], 1, KIND.MUD, y + 0.01, 0); }
-      } else if (w.surf === 'gravel' || w.surf === 'mud') {
-        const dry = 1 - damp_; let q = (0.42 * roll + 1.0 * act) * rear * dry * this.amount; dust = Math.max(dust, q);
+      } else if (w.surf === 'tar' || w.surf === 'cob' || w.surf === 'wood') {
+        // Nothing here comes loose: a hard slide cooks the rubber instead, and leaves a bank of smoke. In the wet, spray.
+        const tarK = w.surf === 'tar' ? 1 : w.surf === 'cob' ? 0.45 : 0.25, dry = 1 - sat(w.damp || 0), hot = sat((slip - 3) / 7) ** 1.3 * dry * tarK, haze = (0.10 * roll + 0.18 * act) * dry * (w.surf === 'cob' ? 1.3 : 1); dust = Math.max(dust, haze * 0.6);
+        a.d += dt * (64 * hot + 20 * haze) * Es * this.amount; while (a.d > 1) { a.d--; const f = R(), c = rr(0.92, 1.06), smoke = R() < hot * 3.2 / (hot * 3.2 + haze); P.emit(x - vx * dt * f + rr(-0.10, 0.10), y + 0.08, z - vz * dt * f + rr(-0.10, 0.10), smoke ? vx * 0.16 + tx * 0.16 + rr(-0.5, 0.5) : tx * rr(0.3, 0.8), rr(0.3, 1.1) + (smoke ? 0.5 : 0), smoke ? vz * 0.16 + tz * 0.16 + rr(-0.5, 0.5) : tz * rr(0.3, 0.8), smoke ? rr(1.6, 3.8) : rr(1.0, 2.2), rr(0.16, 0.30), (smoke ? rr(1.5, 3.0) + hot * 1.6 : rr(0.8, 1.6)) * (0.72 + 0.28 * Es), smoke ? 1.5 : 1.8, smoke ? -0.28 : -0.05, smoke ? [SMOKE[0] * c, SMOKE[1] * c, SMOKE[2] * c] : [DUST[0] * c, DUST[1] * c, DUST[2] * c], smoke ? 0.16 + 0.30 * hot : 0.10 + 0.08 * act, KIND.DUST, y); }
+        if (w.surf !== 'wood' && slam > 0.3) this.sparks({ x, y: y + 0.05, z }, { x: vx, y: 0, z: vz }, Math.round(10 * slam));
+        a.s += dt * 9 * (0.3 * roll + act) * rear * E; while (a.s > 1) { a.s--; const c = rr(0.6, 1.2); P.emit(x + rr(-0.1, 0.1), y + 0.04, z + rr(-0.1, 0.1), tx * rr(0.7, 1.7) + rr(-1, 1), rr(0.6, 2.4), tz * rr(0.7, 1.7) + rr(-1, 1), rr(0.5, 1.0), 0.004 + 0.008 * R() ** 3, 0.012, 0.15, 9.8, [STONE[0] * c, STONE[1] * c, STONE[2] * c], 1, KIND.STONE, y + 0.01, 0); }
+      } else if (w.surf === 'gravel' || w.surf === 'mud' || w.surf === 'clay' || w.surf === 'pale') {
+        const clay = w.surf === 'clay' || (w.surf === 'mud' && w.red), pale = w.surf === 'pale', DUST = clay ? CLAYD : pale ? PALED : DUST0, STONE = clay ? CLAYD : pale ? PALES : STONE0, MUDS = clay ? CLAYM : MUDS0;
+        const dry = 1 - damp_; let q = (0.42 * roll + 1.0 * act) * rear * dry * this.amount * (pale ? 1.35 : clay ? 1.15 : 1); dust = Math.max(dust, q);
         a.d += dt * 46 * q * Es; while (a.d > 1) { a.d--; const f = R(), c = rr(0.86, 1.1); P.emit(x - vx * dt * f + rr(-0.12, 0.12), y + 0.10, z - vz * dt * f + rr(-0.12, 0.12), tx * rr(0.5, 1.1) + rr(-0.7, 0.7), rr(0.5, 1.5) + act * 1.3, tz * rr(0.5, 1.1) + rr(-0.7, 0.7), rr(1.5, 3.4), rr(0.18, 0.34), (rr(1.3, 2.5) + act * 1.2) * (0.72 + 0.28 * Es), 1.7, -0.12, [DUST[0] * c, DUST[1] * c, DUST[2] * c], (0.16 + 0.27 * act) * sat(0.35 + q), KIND.DUST, y); }
-        const st = (0.18 * roll + 1.1 * act) * (w.surf === 'gravel' ? 1 : 0.35); stones = Math.max(stones, st * rear); a.s += dt * 82 * st * rear * E;
+        const st = (0.18 * roll + 1.1 * act) * (w.surf === 'gravel' ? 1 : pale ? 1.7 : clay ? 0.5 : 0.35); stones = Math.max(stones, st * rear); a.s += dt * 82 * st * rear * E;
         while (a.s > 1) { a.s--; const c = rr(0.6, 1.25), u = rr(0.8, 3.6) * (0.5 + act); P.emit(x + rr(-0.1, 0.1), y + 0.04, z + rr(-0.1, 0.1), tx * rr(0.7, 1.7) + rr(-1, 1), u, tz * rr(0.7, 1.7) + rr(-1, 1), rr(0.5, 1.1), 0.006 + 0.018 * R() ** 3, 0.012, 0.15, 9.8, [STONE[0] * c, STONE[1] * c, STONE[2] * c], 1, KIND.STONE, y + 0.01, 0); }
         const md = damp_ * (0.42 * roll + 1.2 * act) * rear; mud = Math.max(mud, md); so_.q = md * (w.surf === 'mud' ? 1.1 : 0.16) * Es; so_.col = MUDS; a.m += dt * (150 * md + 260 * cutting * damp_) * E;
-        while (a.m > 1) { a.m--; this._mud(x, y, z, tx, tz, lx * side, lz * side, act, roll, Es);
+        while (a.m > 1) { a.m--; this._mud(x, y, z, tx, tz, lx * side, lz * side, act, roll, Es, clay);
           if (R() < 0.22) P.emit(x, y + 0.2, z, tx * 0.6 + rr(-0.6, 0.6), rr(0.8, 2), tz * 0.6 + rr(-0.6, 0.6), rr(0.4, 0.9), 0.14, rr(0.6, 1.2), 2.6, 1.5, [0.20, 0.145, 0.095], 0.24 * act + 0.06, KIND.MIST, y); }
       } else {
         const q = (0.3 * roll + act) * rear; a.g += dt * 60 * q * E; stones = Math.max(stones, q * 0.3);
@@ -152,8 +161,8 @@ void main(){
   }
 
   /** One gob of mud: mostly spatter, now and then a fat clod that sails. */
-  _mud(x, y, z, tx, tz, sx, sz, act, roll, Es) {
-    const c = rr(0.7, 1.3), clod = R() < 0.10, big = clod ? rr(0.5, 1) : R() ** 4, u = rr(1.2, 4.8) * (0.45 + 0.75 * act + 0.25 * roll) * (clod ? 1.25 : 1) * (0.8 + 0.2 * Es), o = rr(0, 1.4);
+  _mud(x, y, z, tx, tz, sx, sz, act, roll, Es, red) {
+    const c = rr(0.7, 1.3), MUDC = red ? CLAYM : MUDC0, clod = R() < 0.10, big = clod ? rr(0.5, 1) : R() ** 4, u = rr(1.2, 4.8) * (0.45 + 0.75 * act + 0.25 * roll) * (clod ? 1.25 : 1) * (0.8 + 0.2 * Es), o = rr(0, 1.4);
     this.p.emit(x + rr(-0.1, 0.1), y + 0.06, z + rr(-0.1, 0.1), tx * rr(0.7, 1.6) + rr(-0.9, 0.9) + sx * o, u, tz * rr(0.7, 1.6) + rr(-0.9, 0.9) + sz * o, clod ? rr(0.9, 1.6) : rr(0.6, 1.3), 0.009 + 0.042 * big, 0.009 + 0.034 * big, 0.25, 9.8, [MUDC[0] * c, MUDC[1] * c, MUDC[2] * c], 1, KIND.MUD, y + 0.01, clod ? 0.012 : 0.034);
   }
 
@@ -183,7 +192,7 @@ void main(){
   }
 
   _lens(dt, camera, water, burst, wet, sp, mud, powder) {
-    const L = this.lens, d = Math.hypot(camera.position.x - U.uCarPos.value.x, camera.position.z - U.uCarPos.value.z), near = sat(1.4 - d / 9), E = this.E, Es = Math.sqrt(E), murk = this.murk || 0, rain = U.uRain.value, fall = U.uFall.value, hot = this.hot || 0, rate = (k) => { const n = dt * k; return Math.floor(n) + (R() < n % 1 ? 1 : 0); };
+    const L = this.lens, d = Math.hypot(camera.position.x - U.uCarPos.value.x, camera.position.z - U.uCarPos.value.z), near = sat(1.4 - d / 9), E = this.E, Es = Math.sqrt(E), murk = this.murk || 0, open = 1 - (this.cover || 0), rain = U.uRain.value * open, fall = U.uFall.value * open, hot = this.hot || 0, rate = (k) => { const n = dt * k; return Math.floor(n) + (R() < n % 1 ? 1 : 0); };
     if (burst > 0.4 && near > 0) { L.wash(near * burst * (0.8 - 0.35 * murk) * Math.min(1.4, E), murk * 0.15); for (let i = 0; i < 12 * Es * burst; i++) L.drop(R(), R(), rr(0.008, 0.032), rr(0.4, 0.9)); for (let i = 0; i < Math.round((murk * 3.5 + 0.6) * E * burst * near); i++) L.splat(0.8 + 0.5 * burst); }
     for (let i = rate(water * 26 * near * Es + rain * 14 + fall * 3.4); i > 0; i--) L.drop(R(), R(), rr(0.004, 0.015) * (1 + water), rr(0.35, 0.8));
     for (let i = rate(near * E * (sat(mud * 1.3 - 0.25) * 3.2 + water * murk * 3.6)); i > 0; i--) L.splat(R() < 0.15 ? 1.25 : 0.62); for (let i = rate(powder * near * 0.7 * E); i > 0; i--) L.splat(0.5);

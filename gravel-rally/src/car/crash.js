@@ -61,7 +61,7 @@ export class Crash {
   /** A new world: fallen trees and loose parts belong to the old one. */
   clearWorld() { this.debris.clear(); this.shards.clear(); for (const f of this.falling) { this.root.remove(f.h); f.m.geometry.dispose(); } this.falling.length = 0; this.near = []; this.nx = this.nz = 1e9; }
   reset() {
-    const M = this.model; this.car.damage = { engine: 0, toe: 0, total: 0 }; this.car.bent.fill(0); this.car.flat.fill(0); this.gone = {}; this.loose = {}; this.wear = {}; this.hang = {}; this.steam = 0; this.swing = {}; this.count = { hits: 0, worst: 0, glass: 0, lamps: 0, parts: 0 };
+    const M = this.model; this.car.damage = { engine: 0, toe: 0, total: 0 }; this.car.bent.fill(0); this.car.flat.fill(0); this.gone = {}; this.loose = {}; this.wear = {}; this.hang = {}; this.steam = 0; this.thud = null; this.swing = {}; this.count = { hits: 0, worst: 0, glass: 0, lamps: 0, parts: 0 };
     if (!M.panels) return;
     for (const g of this._geos()) { if (!g.userData.dirty) continue; const a = g.attributes; a.position.array.set(a.aRest.array); for (let i = 0; i < a.aPart.count; i++) { a.aPart.array[i * 4 + 2] = 0; a.aPart.array[i * 4 + 3] = 0; } a.position.needsUpdate = a.aPart.needsUpdate = true; g.userData.dirty = false; }
     for (const k in M.panels) { const m = M.panels[k]; m.visible = true; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); }
@@ -93,7 +93,7 @@ export class Crash {
 
   /** Runs with the physics, 240 times a second. */
   step(dt) {
-    const c = this.car, X = c.X, Z = c.Z, b = c.spec.box; if (Math.hypot(c.pos.x - this.nx, c.pos.z - this.nz) > 1.6 || this.stale) { this.nx = c.pos.x; this.nz = c.pos.z; this.stale = false; this.veg.solids(c.pos.x, c.pos.z, 7.5, this.near); if (this.props) this.props.solids(c.pos.x, c.pos.z, 8, this.near); }
+    const c = this.car, X = c.X, Z = c.Z, b = c.spec.box; if (Math.hypot(c.pos.x - this.nx, c.pos.z - this.nz) > 1.6 || this.stale) { this.nx = c.pos.x; this.nz = c.pos.z; this.stale = false; this.veg.solids(c.pos.x, c.pos.z, 7.5, this.near); if (this.props) this.props.solids(c.pos.x, c.pos.z, 8, this.near); if (this.sights) this.sights.solids(c.pos.x, c.pos.z, 8, this.near); }
     this.clock = (this.clock || 0) + dt;
     for (const s of this.near) {
       if (s.dead) continue; const dx = s.x - c.pos.x, dz = s.z - c.pos.z; if (dx * dx + dz * dz > 14) continue;
@@ -116,6 +116,22 @@ export class Crash {
       }
       const push = Math.min(pen, 0.05) * 0.5; c.pos.x += wx * push; c.pos.z += wz * push;
     }
+    const g = this.land.road.pt(c.s).sg; if (g && c.s > g.a - 3 && c.s < g.b + 3) this._walls(g);
+  }
+
+  /** Parapets, tunnel walls and canyon sides: smooth, so the car slides along them and loses paint rather than its nose. */
+  _walls(g) {
+    const c = this.car, b = c.spec.box, R = this.land.road, ct = Math.cos(c.roadTh || 0), st = Math.sin(c.roadTh || 0), X = c.X, Z = c.Z; let out = 0; if (g.type === 'bridge' && Math.abs(c.pos.y - R.pt(c.s).y) > 1.6) return;
+    for (let i = 0; i < 4; i++) {
+      const qx = i & 1 ? b.hx : -b.hx, qz = i & 2 ? b.zf : b.zr, rx = X.x * qx + Z.x * qz, ry = X.y * qx + Z.y * qz, rz = X.z * qx + Z.z * qz, lat = (c.lat || 0) + rx * ct - rz * st, s = c.s + rx * st + rz * ct, sd = Math.sign(lat), W = R.wall(s, sd); if (!W) continue;
+      const pen = Math.abs(lat) - W; if (pen <= 0 || pen > 1.3) continue; const wx = -sd * ct, wz = sd * st, v = c.velAt(rx, ry, rz, this._v || (this._v = {})), vn = v.x * wx + v.z * wz; out = Math.max(out, pen);
+      if (vn < 0) {
+        const im = c.invMass(wx, 0, wz, rx, 0, rz), j = -1.12 * vn / im, tx = v.x - vn * wx, tz = v.z - vn * wz, tl = Math.hypot(tx, tz) || 1, jt = Math.min(lerp(0.16, 0.05, c.mode.guide) * j, tl / im * 0.5); c.impulse(wx * j - tx / tl * jt, 0, wz * j - tz / tl * jt, rx, 0, rz); c.w.y = clamp(c.w.y, -2.4, 2.4);
+        const k = `${g.a}/${i}`, last = this.cool.get(k) || -9; if (-vn > 2.2 && this.clock - last > 0.35) { this.cool.set(k, this.clock); this.hit({ x: qx, y: 0, z: qz }, { x: -Math.sign(qx), y: 0, z: 0 }, -vn * 0.8, g.kind === 'timber' || g.kind === 'covered' ? 'tree' : 'rock', { x: c.pos.x + rx, y: c.pos.y + ry, z: c.pos.z + rz }, { x: wx, y: 0, z: wz }, null, { r: 0.6, top: 0.5 }); }
+      }
+      if (c.speed > 3) c.scrape = Math.max(c.scrape, sat(c.speed / 22) * 0.8);
+    }
+    if (out > 0) { const sd = Math.sign(c.lat || 0), p = Math.min(out, 0.06) * 0.5; c.pos.x -= sd * ct * p; c.pos.z += sd * st * p; }
   }
 
   _snap(s, v, wx, wz, qx, qz, rx, ry, rz) {
@@ -131,7 +147,7 @@ export class Crash {
 
   /** One blow: local point and direction into the body, closing speed, what was hit. o: its radius and how far up the car it reaches. */
   hit(p, n, v, kind, wp, wn, s, o) {
-    const c = this.car, M = this.model, soft = kind === 'ground' ? 0.45 : kind === 'sapling' || kind === 'soft' ? 0.4 : 1, power = clamp((v - 1) / 17, 0, 1.4) * soft * c.mode.dent; if (!this.quiet) this.hits.push({ v, kind, power, soft });
+    const c = this.car, M = this.model, soft = kind === 'ground' ? 0.45 : kind === 'sapling' || kind === 'soft' ? 0.4 : 1, power = clamp((v - 1) / 17, 0, 1.4) * soft * c.mode.dent * c.level.dent; if (!this.quiet) this.hits.push({ v, kind, power, soft });
     // The same blow always does the same damage, so that a replay shows what really happened.
     this.rnd = rng((Math.abs(p.x * 7919 + p.z * 104729 + v * 1299709) * 1000) >>> 0); const Rn = this.rnd, rr = (a, b) => a + (b - a) * Rn();
     const org = this.origin || V(), vel = { x: c.vel.x, y: c.vel.y, z: c.vel.z }; if (!this.quiet) { const q = { x: wp.x - org.x, y: wp.y, z: wp.z - org.z, g: this.land.heightNear(wp.x, wp.z, c.s, {}) }; this.fx.impact(q, wn, vel, 0.25 + power * 1.3, kind); } if (v < 2) return; this.count.hits++; this.count.worst = Math.max(this.count.worst, v);
@@ -224,7 +240,10 @@ export class Crash {
   /** Per frame: hinged panels, falling trees, steam. */
   update(dt, origin) {
     this.origin = origin; const c = this.car, M = this.model;
-    for (const e of c.events) if (e.type === 'ground' && e.v > (c.mode.power > 0.5 ? 6 : 3.4)) { const p = e.p; this.hit({ x: p[0], y: p[1], z: p[2] }, { x: 0, y: 0, z: p[2] > 1 ? -0.8 : p[2] < -1 ? 0.8 : 0.1 }, Math.min(e.v * 1.1, 11), 'ground', { x: c.pos.x + c.X.x * p[0] + c.Z.x * p[2], y: c.pos.y - 0.3, z: c.pos.z + c.X.z * p[0] + c.Z.z * p[2] }, e.n); }
+    // Coming down hard is one blow, however many times the belly touches. Down on its wheels, a car made for jumps takes a lot of it.
+    const soft = c.mode.soft, most = lerp(3.4, c.Y.y > 0.75 ? 8.5 : 5, soft); let e = null; for (const q of c.events) if (q.type === 'ground' && q.v > most && (!e || q.v > e.v)) e = q;
+    const T0 = this.clock || 0, D = this.thud || (this.thud = { t: -9, v: 0 }); if (e && T0 >= D.t && T0 - D.t < 0.5 && e.v < D.v * 1.4) e = null;
+    if (e) { D.t = T0; D.v = e.v; const p = e.p; this.hit({ x: p[0], y: p[1], z: p[2] }, { x: 0, y: 0, z: p[2] > 1 ? -0.8 : p[2] < -1 ? 0.8 : 0.1 }, Math.min(e.v * 1.1, 11), 'ground', { x: c.pos.x + c.X.x * p[0] + c.Z.x * p[2], y: c.pos.y - 0.3, z: c.pos.z + c.X.z * p[0] + c.Z.z * p[2] }, e.n); }
     const P = M.panels || {}, T = this.clock || 0, q = Math.min(dt, 0.03);
     // A loose bonnet lifts in the wind, then goes over the roof.
     if (P.bonnet && this.loose.bonnet && !this.gone.bonnet) { const lift = sat(c.speed / 34) * 0.5 + 0.08, tgt = lift + Math.sin(T * 23) * 0.05 * sat(c.speed / 15); this.flapV += ((tgt - this.flapOpen) * 60 - this.flapV * 6) * q; this.flapOpen = clamp(this.flapOpen + this.flapV * q, 0, 1.3); this._hinge(P.bonnet, V(0, 0.92, 0.80), 'x', -this.flapOpen); if (this.flapOpen > 0.50 && c.speed > 25 && !this.replaying) { this.wear.wind = (this.wear.wind || 0) + dt; if (this.wear.wind > 1.6) this.tear('bonnet', { x: 0, z: 0 }, 6); } }

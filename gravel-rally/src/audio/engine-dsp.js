@@ -12,7 +12,7 @@ class BQ { constructor() { this.x1 = this.x2 = this.y1 = this.y2 = 0; this.b0 = 
 export class EngineDSP {
   constructor(sr, kind) {
     this.sr = sr; this.kind = kind; const w = this.w = kind === 'wrc';
-    this.rpm = 1200; this.load = 0; this.thr = 0; this.boost = 0; this.cut = 0; this.gear = 0; this.speed = 0; this.dmg = 0; this.T = { rpm: 1200, load: 0, thr: 0, boost: 0, cut: 0, wheel: 0, dmg: 0 };
+    this.rpm = 1200; this.load = 0; this.thr = 0; this.boost = 0; this.cut = 0; this.gear = 0; this.speed = 0; this.dmg = 0; this.T = { rpm: 1200, load: 0, thr: 0, boost: 0, cut: 0, wheel: 0, dmg: 0, beef: 0 };   // beef: 0 as built, 0.8 the biggest engine
     this.ph = 0; this.order = [0, 2, 3, 1]; // firing order 1-3-4-2
     this.cyl = [0, 1, 2, 3].map((i) => ({ e: 1e9, amp: 0, len: 1 + (w ? 0.05 : 0.085) * [0.4, -0.9, 0.9, -0.5][i], d: new Delay(2048), r: 0, lp: new LP(), in: 0 }));
     this.col = new Delay(4096); this.colR = 0; this.clp = new LP(); this.tail = new Delay(4096); this.tlp = new LP(); this.dc = new BQ().hp(sr, 32, 0.7);
@@ -34,7 +34,7 @@ export class EngineDSP {
       if (q0 !== q1) { // a cylinder fires
         const c = this.cyl[this.order[q1 & 3]]; const jit = 1 + this.rnd() * (0.05 + 0.13 * (1 - load) * (1 - rv) + this.dmg * 0.45); const cut = T.cut > 0.5; c.e = 0; c.amp = cut ? 0.05 : (0.30 + 0.70 * load) * jit; if (this.dmg > 0.35 && this.rnd() > 1.6 - this.dmg) c.amp *= 0.1;
         // Unburnt fuel lights in the exhaust on the overrun.
-        if (this.popT > 0 && this.rnd() > (w ? 0.05 : 0.45)) this.pop.push({ d: (0.002 + Math.abs(this.rnd()) * 0.012) * sr, a: (w ? 1.35 : 0.9) * (0.4 + Math.abs(this.rnd())) * Math.min(1, rv * 1.6), t: 0 });
+        if (this.popT > 0 && this.rnd() > (w ? 0.05 : 0.45)) this.pop.push({ d: (0.002 + Math.abs(this.rnd()) * 0.012) * sr, a: (w ? 1.35 : 0.9) * (1 + 0.7 * T.beef) * (0.4 + Math.abs(this.rnd())) * Math.min(1, rv * 1.6), t: 0 });
         if (cut && this.rnd() > 0.1) this.pop.push({ d: 0.003 * sr, a: 1.15 * (0.5 + Math.abs(this.rnd())), t: 0 });
         this.valve = 1;
       }
@@ -47,7 +47,7 @@ export class EngineDSP {
       for (let i = this.pop.length - 1; i >= 0; i--) { const p = this.pop[i]; if (p.d > 0) { p.d--; continue; } const u = p.t++ / sr; sum += p.a * Math.exp(-u * 330) * (Math.sin(u * 2 * Math.PI * (150 - u * 4000)) * 0.9 + white * 0.9); if (u > 0.03) this.pop.splice(i, 1); }
       // Collector and tail pipe.
       const L1 = (w ? 1.15 : 0.82) / 520 * sr, o1 = this.col.read(L1); this.col.write(sum * 0.42 - o1 * (w ? 0.34 : 0.46)); this.colR = this.clp.p(o1, 0.3); const L2 = (w ? 1.9 : 1.35) / 500 * sr, o2 = this.tail.read(L2); this.tail.write(o1 + this.tlp.p(-o2, 0.42) * (w ? 0.40 : 0.50));
-      let e = this.dc.p(o1 * 0.65 + o2 * 0.75); e += white * Math.abs(e) * 0.22 * (0.3 + rv); const drive = (1.6 + 2.6 * load + 1.4 * rv) * (w ? 0.9 : 1.15); e = Math.tanh(e * drive + 0.12) - 0.12; for (const b of this.body) e = b.p(e); e = Math.tanh(e * 0.62);
+      let e = this.dc.p(o1 * 0.65 + o2 * 0.75); e += white * Math.abs(e) * 0.22 * (0.3 + rv); const drive = (1.6 + (2.6 + 1.7 * T.beef) * load + 1.4 * rv) * (w ? 0.9 : 1.15); e = Math.tanh(e * drive + 0.12) - 0.12; for (const b of this.body) e = b.p(e); e = Math.tanh(e * 0.62);
       ex[n] = e * (0.34 + 0.42 * load + 0.26 * rv + 0.85 * (1 - load) * Math.max(0, 1 - rv * 2.2));
       // Intake: throttle bodies gulping air; hard-edged and loud when the throttle is open.
       const suck = Math.sin(this.ph * 4 * 2 * Math.PI), s2 = Math.sin(this.ph * 2 * 2 * Math.PI + 0.7), th = this.thr; const tur = this.n1.p(white, 0.35); let a = (Math.max(0, suck) ** 1.6 - 0.3) * (0.35 + 0.65 * th) + s2 * 0.18 + tur * 0.5 * th * (0.3 + rv) * (0.4 + Math.max(0, suck)); const iL = (w ? 0.5 : 0.29) / 343 * sr, ir = this.inD.read(iL); this.inD.write(a - ir * 0.55); a = a * 0.5 + ir * 0.6; let iv = this.inB[0].p(a) * 1.5 + this.inB[1].p(a) * 1.6 + this.inB[2].p(a) * (0.7 + 1.1 * rv); iv = Math.tanh(iv * (1.2 + 3.2 * th)) * (0.12 + 0.88 * th) * (0.35 + 0.65 * rv);

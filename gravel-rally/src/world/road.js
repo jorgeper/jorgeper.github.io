@@ -10,8 +10,25 @@ const CELL = 16;
 const RADIUS = [0, 15, 24, 37, 56, 90, 160];
 export const MAX_INFLUENCE = 52; // metres from the centre line in which the road shapes the land
 
+/** What a road can be made of. A stretch that is not plain gravel is a zone with one of these numbers. */
+export const ROADS = ['gravel', 'tar', 'cob', 'clay', 'pale', 'wood', 'lane'];
+const K = Object.fromEntries(ROADS.map((k, i) => [k, i]));
+/** How likely each is in the forest, the autumn woods, on the pass and in the desert. */
+const WHERE = { tar: [3, 2.4, 3.4, 3], cob: [0.9, 3, 1.6, 0.8], clay: [1.7, 1.2, 0, 1], pale: [1.8, 0.9, 1.8, 2.4], lane: [3, 2.6, 0.6, 0] };
+/** Things to see. w: how likely in the forest, the autumn woods, on the pass and in the desert. len: metres of road. bend: the most it may curve. */
+const SIGHTS = {
+  lake: { w: [3.2, 2.2, 1.5, 0], len: [150, 215], bend: 0.045 }, bridge: { w: [4.6, 4.6, 3.4, 0.8], len: [28, 42], bend: 0.007 },
+  barn: { w: [1.8, 1.6, 0, 0], len: [46, 46], bend: 0.03 }, castle: { w: [0.7, 1.8, 0.8, 0], len: [70, 70], bend: 0.03 }, mill: { w: [0.9, 1.4, 0.2, 0], len: [50, 50], bend: 0.03 }, chapel: { w: [0.6, 0.6, 1.7, 0], len: [44, 44], bend: 0.03 },
+  tunnel: { w: [0, 0, 9, 1.2], len: [70, 125], bend: 0.011 }, cliff: { w: [0, 0, 3, 0], len: [130, 230], bend: 0.06 },
+  canyon: { w: [0, 0, 0, 3], len: [170, 300], bend: 0.05 }, arch: { w: [0, 0, 0, 2.6], len: [30, 30], bend: 0.014 }, temple: { w: [0, 0, 0, 2.2], len: [70, 70], bend: 0.03 },
+};
+const PAD = { bridge: 5, tunnel: 16, canyon: 26, cliff: 24 };      // how far before and after it the land is still shaped by it
+const SEALED = [0, 1, 1, 0, 0.85, 1, 0.3];           // mud never gets a hold on these
+const EVEN = [0, 0.7, 0.55, 0.35, 0, 0.8, -0.1];    // smoother than gravel
+
 export class Road {
-  /** opts: puddles, bumps, jumps, mud (0 none, 1 normal, 2 and up a lot; without jumps they follow the bumps), wet and snow (0 or 1). Same seed, same route, whatever the options. */
+  /** opts: puddles, bumps, jumps, mud (0 none, 1 normal, 2 and up a lot; without jumps they follow the bumps), wet and snow (0 or 1), roads (0 gravel only, 1 all kinds).
+   *  Same seed, same route, whatever the options. */
   constructor(seed, natural, axisX, opts = {}, tour = null) {
     this.seed = seed; this.tour = tour; this._pw = new Float32Array(4);
     this.o = { puddles: 1, bumps: 1, mud: 1, wet: 0, snow: 0, ...opts };
@@ -33,6 +50,8 @@ export class Road {
     this.nextFord = 300;
     this.jrand = rng(seed * 13 + 5); this.scan = 150; this.nextJump = 190; this.easy = this.fast = 0;
     this.nextSoft = 230;              // the next mud bath or run of bumps
+    this.zones = []; this.zrand = rng(seed * 17 + 9); this.nextZone = 230 + 160 * this.zrand(); this.lastKind = 0;      // stretches with another surface
+    this.sights = []; this.shapes = []; this.srand = rng(seed * 19 + 11); this.nextSight = 330 + 150 * this.srand(); this.lastSight = '';     // landmarks, and the lakes and level ground that go with them
     this._layStraight(150);
   }
 
@@ -123,6 +142,48 @@ export class Road {
     }
   }
 
+  /** Decide where the road turns to tarmac, cobbles, clay and so on. Runs well ahead of the baking. */
+  _surfaces() {
+    const R = this.o.roads || 0, r = this.zrand; if (R < 0.05 || !this.tour) return;
+    while (this.nextZone < this.s - 180) {
+      const a = Math.round(this.nextZone), p = this.raw[a - this.rawBase], W = this.tour.at(p.x, p.z, this._pw), L = Object.keys(WHERE), w = L.map((k) => (K[k] === this.lastKind ? 0.15 : 1) * WHERE[k].reduce((q, v, i) => q + v * W[i], 0));
+      let u = r() * w.reduce((x, y) => x + y, 0), i = 0; while (i < w.length - 1 && (u -= w[i]) > 0) i++;
+      const kind = K[L[i]], b = a + Math.round(r.range(170, 460) * (kind === K.cob ? 0.7 : 1)); this.lastKind = kind; this.zones.push({ a, b, kind });
+      if (SEALED[kind] > 0.5) this.features = this.features.filter((f) => !((f.type === 'mud' || f.type === 'bumps') && f.s > a - 14 && f.s < b + 14));
+      this.nextZone = b + r.range(60, 420) / Math.min(R, 1.6);
+    }
+  }
+
+  /** Decide what there is to see along the way, and make room for it. Runs as far ahead as _surfaces(). */
+  _sights() {
+    const A = this.o.sights || 0, r = this.srand; if (A < 0.05 || !this.tour) return;
+    while (this.nextSight < this.s - 330) {
+      const a = Math.round(this.nextSight), at = (s) => this.raw[clamp(Math.round(s) - this.rawBase, 0, this.raw.length - 1)], p = at(a), W = [...this.tour.at(p.x, p.z, this._pw)], N = Object.keys(SIGHTS), q = r(), w = N.map((k) => (k === this.lastSight ? 0.12 : 1) * SIGHTS[k].w.reduce((x, v, i) => x + v * W[i] * (W[i] > 0.8 ? 1 : 0), 0));
+      let type = null, len = 0; const f = r();
+      for (let n = 0, u = q; n < 5 && !type; n++) { // the first that fits here
+        const sum = w.reduce((x, y) => x + y, 0); if (sum < 0.05) break; let v = u * sum, i = 0; while (i < w.length - 1 && (v -= w[i]) > 0) i++; const S = SIGHTS[N[i]]; len = Math.round(lerp(S.len[0], S.len[1], f)); let ok = true;
+        for (let s = a - 6; s < a + Math.min(len, 165) + 6 && ok; s += 3) ok = Math.abs(at(s).k) < S.bend; if (ok) type = N[i]; else { w[i] = 0; u = (u * 7.31) % 1; }
+      }
+      if (!type) { this.nextSight = a + 19; continue; }
+      const b = a + len, s = a + Math.round(len / 2), c = at(s), left = this.natural(c.x + Math.cos(c.th) * 60, c.z - Math.sin(c.th) * 60), right = this.natural(c.x - Math.cos(c.th) * 60, c.z + Math.sin(c.th) * 60);
+      let side = r() < 0.5 ? 1 : -1; if (type === 'lake' || type === 'cliff') side = left < right ? 1 : -1; else if (Math.abs(c.k) > 0.008) side = -Math.sign(c.k);      // buildings stand outside a bend, where they can be seen
+      const g = { type, a, b, s, side, seed: Math.floor(r() * 1e6), q: r() }; this.sights.push(g); this.lastSight = type;
+      const put = (o, lat, R) => { o.x = c.x + Math.cos(c.th) * lat; o.z = c.z - Math.sin(c.th) * lat; o.r = R; o.s = s; o.g = g; this.shapes.push(o); return o; };
+      // Big things must not lie across the road where it comes round again.
+      const room = (lat, R) => { const x = c.x + Math.cos(c.th) * lat, z = c.z - Math.sin(c.th) * lat, i0 = Math.max(0, s - 420 - this.rawBase), i1 = Math.min(this.raw.length, s + 520 - this.rawBase); for (let i = i0; i < i1; i += 4) if (Math.hypot(this.raw[i].x - x, this.raw[i].z - z) < R) return false; return true; };
+      if (type === 'lake') { g.r = lerp(44, 88, r()); while (g.r > 30 && !room(side * (15 + g.r * 1.16), g.r * 1.16 + 9)) g.r -= 6; if (g.r <= 30) { this.sights.pop(); this.nextSight = a + 40; continue; } g.lake = put({ kind: 'lake', deep: 4 }, side * (15 + g.r * 1.16), g.r); }
+      if (type === 'cliff') { g.deep = lerp(24, 34, r()); }
+      if (type === 'canyon') g.high = lerp(15, 25, r());
+      if (type === 'tunnel') g.high = lerp(12, 15, r());
+      if (type === 'bridge') { g.deep = lerp(4.6, 6.4, r()); g.kind = W[2] > 0.5 || W[3] > 0.5 ? 'stone' : W[1] > 0.5 && r() < 0.6 ? 'covered' : r() < 0.75 ? 'timber' : 'stone'; }
+      { const P = { barn: [21, 13], castle: [31, 20], mill: [24, 10], chapel: [18, 10], temple: [24, 19] }[type]; if (P && !room(side * P[0], P[1] * 0.75)) { if (room(-side * P[0], P[1] * 0.75)) side = g.side = -side; else { this.sights.pop(); this.nextSight = a + 40; continue; } } }
+      if (type === 'barn') g.pad = put({ kind: 'pad', up: 0.3 }, side * 21, 13); if (type === 'castle') g.pad = put({ kind: 'pad', up: 3.4 }, side * 31, 20); if (type === 'mill') g.pad = put({ kind: 'pad', up: 1.6 }, side * 24, 10); if (type === 'chapel') g.pad = put({ kind: 'pad', up: 0.9 }, side * 18, 10); if (type === 'temple') g.pad = put({ kind: 'pad', up: 1 }, side * 24, 19);
+      const clear = type === 'bridge' || type === 'tunnel' || type === 'arch' ? 16 : 0; if (clear) this.features = this.features.filter((o) => o.s < a - clear - (o.L || 0) || o.s > b + clear + (o.L || 0));
+      if (type === 'lake' || type === 'cliff') this.features = this.features.filter((o) => !(o.type === 'jump' && o.s > a - 20 && o.s < b));
+      this.nextSight = b + r.range(70, 330) / Math.min(A, 2);
+    }
+  }
+
   _layPiece() {
     const r = this.rand;
     // How twisty this part of the stage is, changing slowly.
@@ -182,6 +243,8 @@ export class Road {
       const want = clamp((aim - this.ry) / AIM, -MAXG, MAXG);
       const level = this.features.some((f) => f.L && s > f.s - f.L - 22 && s < f.s + f.L + 2);        // water lies flat, so the road under it does too
       this.rg += level ? clamp(-this.rg, -0.011, 0.011) : clamp(want - this.rg, -0.006, 0.006); this.ry += this.rg;
+      let sg = null; for (const g of this.sights) { const e = PAD[g.type]; if (e && s >= g.a - e && s <= g.b + e) sg = g; } const on5 = sg && sg.type === 'bridge' && s >= sg.a && s <= sg.b, roof = sg && s > sg.a && s < sg.b ? (sg.type === 'tunnel' ? 0.05 + 0.95 * smoothstep(-1, 14, Math.min(s - sg.a, sg.b - s)) : sg.kind === 'covered' ? 0.4 * smoothstep(-1, 5, Math.min(s - sg.a, sg.b - s)) : 0) : 0;      // how dark it is under there
+      const Q = this.zones.find((q) => s <= q.b + 4) , on = Q && s >= Q.a - 4 ? Q : null; let sf = on ? on.kind : (this.lastSf || 0), sw = on ? smoothstep(on.a - 4, on.a + 4, s) * smoothstep(on.b + 4, on.b - 4, s) : 0; this.lastSf = sf; if (on5) { sf = sg.kind === 'stone' ? 2 : 5; sw = s === sg.a || s === sg.b ? 0 : 1; }
       let y = this.ry;
       for (const f of this.features) {
         const d = s - f.s;
@@ -199,7 +262,7 @@ export class Road {
       }
       // Gentle long-wave undulation keeps the suspension working.
       const bump = Math.min(this.o.bumps, 1.7);
-      y += ((0.05 + 0.13 * bump) * noise1(s / 13 + 91) + (0.02 + 0.065 * bump) * noise1(s / 5.3 + 7)) * (level ? 0.3 : 1);
+      y += ((0.05 + 0.13 * bump) * noise1(s / 13 + 91) + (0.02 + 0.065 * bump) * noise1(s / 5.3 + 7)) * (level ? 0.3 : 1) * (1 - sw * EVEN[sf]);
       const r = raw[i];
       let mud = this.o.mud < 0.05 ? 0 : smoothstep(-0.12, 0.3, noise1(s / 330 + this.seed * 0.7) + 0.22 * noise1(s / 60) + (this.o.mud - 1) * 0.42 + this.o.wet * 0.12), ford = 0, bath = 0;
       for (const f of this.features) {
@@ -210,18 +273,20 @@ export class Road {
       mud = Math.max(mud, ford * (this.o.mud < 0.05 ? 0.4 : 1)) * (1 - ds) * (1 - 0.45 * ps);
       // In the desert drifts of soft sand lie across the road instead: kept as minus mud.
       if (ds > 0) mud -= ds * smoothstep(-0.18, 0.5, noise1(s / 47 + this.seed * 0.31) + 0.35 * noise1(s / 13 + 4) + (this.o.mud - 1) * 0.3);
+      if (sw > 0) mud *= 1 - sw * SEALED[sf] * (mud < 0 ? 0.35 : 1);
       // On the pass a rock wall rises on one side and the ground drops away on the other.
       const face = noise1(s / 210 + this.seed * 0.9), wall = ps * smoothstep(0.03, 0.2, Math.abs(face)), up = wall * (7 + 8 * Math.abs(noise1(s / 60 + 20))), down = -wall * (5 + 9 * Math.abs(noise1(s / 90 + 33)));
       this.pts.push({
         x: r.x, y, z: r.z, th: r.th, k: r.k,
-        hw: 3.95 + 0.5 * noise1(s / 95 + 3) + r.wide,
+        hw: 3.95 + 0.5 * noise1(s / 95 + 3) + r.wide + (sf === 1 ? 0.35 : sf === 6 ? -0.45 : 0) * sw, sf, sw,
         bank: clamp(r.k * 2.6, -0.075, 0.075),
-        mud, bath: bath * (1 - ds), sn, ds, ps,
+        mud, bath: bath * (1 - ds), sn: roof ? 0 : sn, ds, ps, sg, roof,
         bl: (2.6 - 1.5 * ds) * noise1(s / 75 + 40) + 0.9 * noise1(s / 23 + 11) + (face > 0 ? up : down),
         br: (2.6 - 1.5 * ds) * noise1(s / 82 + 80) + 0.9 * noise1(s / 21 + 55) + (face > 0 ? down : up),
         hn: r.hn,
       });
       const pt = this.pts[this.pts.length - 1];
+      for (const o of this.shapes) if (o.s === s) o.level = o.kind === 'lake' ? y - 1.7 : y + clamp(this.natural(o.x, o.z) - y, -1.5, 2.5) * 0.5 + o.up;
       if (s % 3 === 0) {
         const key = Math.floor(pt.x / CELL) + ',' + Math.floor(pt.z / CELL);
         let c = this.cells.get(key);
@@ -239,7 +304,7 @@ export class Road {
       else if (f.L && Math.abs(f.s - s) < f.L + 8) return;
     }
     if (s % 5 && !(s % 3 === 0 && this.pt(s).bath > 0.6)) return;
-    const p = this.pt(s), P = this.o.puddles * (1 + 0.35 * this.o.wet) * (1 - 0.88 * p.ds);
+    const p = this.pt(s); if (p.roof || (p.sg && p.sg.type === 'bridge')) return; const P = this.o.puddles * (1 + 0.35 * this.o.wet) * (1 - 0.88 * p.ds);
     const slope = Math.abs(this.pt(s + 3).y - this.pt(s - 3).y) / 6;
     const h = hash2(s, this.seed, 3);
     const chance = Math.max(P * (0.055 + 0.5 * smoothstep(0.35, 0.9, p.mud)), Math.min(1, P * 2) * 0.75 * smoothstep(0.5, 0.9, p.bath));
@@ -268,8 +333,8 @@ export class Road {
   }
 
   ensure(sAhead) {
-    while (this.s < sAhead + 260) { this._layPiece(); this._jumps(); }
-    const need = Math.min(sAhead, this.s - 140) - this.end;
+    while (this.s < sAhead + 560) { this._layPiece(); this._jumps(); this._surfaces(); this._sights(); }
+    const need = Math.min(sAhead, this.s - 300) - this.end;
     if (need > 0) this._bake(need);
   }
 
@@ -285,7 +350,7 @@ export class Road {
     if (rn > 0) { this.raw.splice(0, rn); this.rawBase += rn; }
     this.features = this.features.filter((f) => f.s > sBehind - 80);
     this.corners = this.corners.filter((c) => c.end > sBehind);
-    this.puddles = this.puddles.filter((p) => p.s > sBehind);
+    this.puddles = this.puddles.filter((p) => p.s > sBehind); this.zones = this.zones.filter((q) => q.b > sBehind); this.sights = this.sights.filter((q) => q.b > sBehind); this.shapes = this.shapes.filter((q) => q.g.b > sBehind);
   }
 
   // ---- Queries -----------------------------------------------------------------------------
@@ -305,6 +370,7 @@ export class Road {
     out.k = lerp(a.k, b.k, t);
     out.hw = lerp(a.hw, b.hw, t); out.bank = lerp(a.bank, b.bank, t); out.mud = lerp(a.mud, b.mud, t);
     out.bl = lerp(a.bl, b.bl, t); out.br = lerp(a.br, b.br, t); out.sn = lerp(a.sn, b.sn, t); out.ds = lerp(a.ds, b.ds, t); out.ps = lerp(a.ps, b.ps, t);
+    out.sg = a.sg || b.sg; out.roof = lerp(a.roof, b.roof, f); out.sw = lerp(a.sw, b.sw, t); out.sf = b.sw > a.sw ? b.sf : a.sf;
     return out;
   }
 
@@ -380,15 +446,22 @@ export class Road {
     let y = r.y + r.bank * clamp(lat, -hw - 1, hw + 1);
     y -= 0.018 * Math.min(a, hw) ** 1.5 * 0.5;                    // crown
     const rut = Math.exp(-(((a - 0.95) / 0.34) ** 2));
-    y -= rut * (0.02 + 0.05 * Math.abs(r.mud));                              // wheel ruts
+    y -= rut * (0.02 + 0.05 * Math.abs(r.mud)) * (r.sw > 0 ? 1 - r.sw * Math.max(0, EVEN[r.sf]) : 1);                              // wheel ruts
     if (r.sn > 0) y += r.sn * 0.36 * Math.exp(-(((a - hw - 1.55) / 0.85) ** 2)) * (0.8 + 0.25 * noise1(r.s / 6 + (lat > 0 ? 9 : 70)));   // ploughed bank
     if (r.sn < 1) y -= (1 - r.sn) * (0.3 - 0.42 * r.ds) * Math.exp(-(((a - hw - 1.25) / 0.62) ** 2));     // ditch, or in the desert a low bank of sand
     if (detail) {
       const s = r.s;
       const rough = (0.6 + 0.6 * Math.max(0, r.mud)) * (0.35 + 0.65 * Math.min(this.o.bumps, 1.8)) * (1 - 0.3 * r.sn);
-      y += rough * (0.012 * noise2(s * 0.95, lat * 1.4) + 0.006 * noise2(s * 2.7, lat * 3.1 + 9));
+      if (r.sw > 0) { if (r.sf === 2) y += r.sw * 0.007 * noise2(s * 5.2, lat * 5.2); else if (r.sf === 5) y += r.sw * 0.004 * noise1(s * 3.7); }
+      y += (r.sw > 0 ? 1 - 0.9 * r.sw * Math.max(0, EVEN[r.sf]) : 1) * rough * (0.012 * noise2(s * 0.95, lat * 1.4) + 0.006 * noise2(s * 2.7, lat * 3.1 + 9));
     }
     return y;
+  }
+
+  /** How far from the centre line a wall stands, on one side (+1 left, -1 right), or 0 where there is none. */
+  wall(s, side) {
+    const p = this.pt(s), g = p.sg; if (!g || s < g.a || s > g.b) return 0;
+    return g.type === 'bridge' ? p.hw + 0.18 : g.type === 'tunnel' ? p.hw + 0.78 : g.type === 'canyon' ? p.hw + 2.7 : g.type === 'cliff' && side === g.side ? p.hw + 1.35 : 0;
   }
 
   puddleAt(s, lat, ground, edge = 0) {

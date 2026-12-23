@@ -23,7 +23,7 @@ export class Props {
     const bark = canvas(256, 128, (g, w, h) => { g.fillStyle = '#5b4634'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { const v = 50 + Math.random() * 90; g.fillStyle = `rgba(${v * 1.1 | 0},${v * 0.86 | 0},${v * 0.66 | 0},.55)`; g.fillRect(Math.random() * w, Math.random() * h, 5 + Math.random() * 26, 1 + Math.random() * 3); } }); bark.wrapS = bark.wrapT = THREE.RepeatWrapping; bark.repeat.set(2, 2);
     this.mBark = std({ map: bark, roughness: 1, bumpMap: bark, bumpScale: 3 }); this.mEnd = std({ map: ring, roughness: 0.9 });
     this.banner = (txt, bg, fg) => std({ map: canvas(1024, 128, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = F; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 8); g.fillRect(0, 0, 90, 8); g.fillRect(w - 90, h - 8, 90, 8); }), roughness: 0.75, side: THREE.FrontSide });
-    this.bans = { START: this.banner('START', '#c4231c', '#fff'), SERVICE: this.banner('SERVICE  ·  CAR REPAIRED', '#12305c', '#fff') };
+    this.checks = []; this.bans = { CHECK: this.banner('CHECKPOINT', '#ffd23c', '#14181b'), START: this.banner('START', '#c4231c', '#fff'), SERVICE: this.banner('SERVICE  ·  CAR REPAIRED', '#12305c', '#fff') };
     this._posts();
   }
   /** Slim marker posts for snow and darkness. They bend out of the way of the car. */
@@ -70,6 +70,7 @@ export class Props {
     this._setPosts(s); const road = this.land.road, ahead = s + 420, once = (k, f) => { if (!this.done.has(k)) { this.done.add(k); f(); } };
     if (START_S < ahead && START_S > s - 100) once('start', () => this._gantry(START_S, 'START'));
     const n = Math.floor(ahead / SERVICE_EVERY); if (n > 0 && n * SERVICE_EVERY > s - 60) once('sv' + n, () => this._gantry(n * SERVICE_EVERY, 'SERVICE'));
+    for (const q of this.checks) if (q < ahead && q > s - 60) once('ck' + q, () => this._gantry(q, 'CHECK'));
     for (const c of road.corners) { if (c.s > ahead || c.s < s - 30) continue; once('c' + Math.round(c.s), () => { const L = c.end - c.s, th = road.sample(c.s - 14, {}).th; if (c.grade <= 3) { const N = c.grade <= 2 ? 3 : 2; for (let i = 0; i < N; i++) { const q = c.s + L * (0.32 + 0.16 * i), hw = road.sample(q, {}).hw; this._board(q, -c.dir * (hw + 2.5), Math.PI + th + (road.sample(q, {}).th - th) * 0.5, c.dir); } }
       if (c.grade <= 2 || (c.grade === 3 && hash2(Math.round(c.s), 3, 5) < 0.4)) { const m = c.s + L * 0.5, hw = road.sample(m, {}).hw; for (let i = 0; i < 3; i++) this._baleAt(m + (i - 1) * 1.25, c.dir * (hw + 0.75), Math.PI / 2 + (hash2(i, Math.round(c.s), 9) - 0.5) * 0.3); } }); }
     const g0 = Math.floor(s / 170), g1 = Math.floor(ahead / 170); for (let i = Math.max(1, g0); i <= g1; i++) { const q = i * 170 + hash2(i, 7, 3) * 90; if (hash2(i, 5, 1) < 0.34 && q > s + 60) once('t' + i, () => { const p = this._at(q, 0); const w = this.land.tour.at(p.x, p.z); if (w[0] + w[1] > 0.7 && forest(p.x, p.z) > 0.3 && Math.abs(road.sample(q, {}).k) < 0.012) this._timber(q, hash2(i, 9, 2) < 0.5 ? 1 : -1, i * 77 + 5); }); }

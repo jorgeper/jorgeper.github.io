@@ -35,6 +35,13 @@ export class CameraRig {
     const u = this.cam.up; u.copy(Y).multiplyScalar(0.72); u.y += 0.28; const s = Math.sin(h.roll); u.x += (cy * X.x - sy * Z.x) * s; u.y += (cy * X.y - sy * Z.y) * s; u.z += (cy * X.z - sy * Z.z) * s; u.normalize(); this.fov = VIEWS[3].fov + 3 * smoothstep(10, 45, sp);
   }
 
+  /** In a tunnel, or on a bridge with a roof, the camera has to stay inside with the car. */
+  _roof(P, L, car) {
+    const g = this.land.road.pt(car.s).sg, R = this.land.road, q = this._rq || (this._rq = {}); if (!g || !(g.type === 'tunnel' || g.kind === 'covered')) return;
+    R.projectNear(P.x, P.z, car.s, q); const h = smoothstep(g.a - 14, g.a - 5, q.s) * smoothstep(g.b + 14, g.b + 5, q.s); if (h <= 0) return; const w = q.hw - 0.25, lat = clamp(q.lat, -w, w), top = q.y + (g.type === 'tunnel' ? 3.7 : 3.2), k = (lat - q.lat) * h;
+    P.x += Math.cos(q.th) * k; P.z -= Math.sin(q.th) * k; if (P.y > top) { const d = (P.y - top) * h; P.y -= d; L.y -= d * 0.25; }
+  }
+
   update(dt, car, p, origin) {
     // p: interpolated car pose {pos, X, Y, Z}
     this.t += dt;
@@ -95,6 +102,7 @@ export class CameraRig {
       P.set(p.pos.x + Math.sin(a) * r, y, p.pos.z + Math.cos(a) * r); const g = this.land.heightNear(P.x, P.z, car.s, {}) + 0.55; if (P.y < g) P.y = g;
       L.lerp(this.v.set(p.pos.x + p.Z.x * 0.75, p.pos.y + 0.12, p.pos.z + p.Z.z * 0.75), e); this.fov = lerp(this.fov, 46, e); if (k.w === 0 && k.out) this.wreck = null;
     }
+    if (!this.orbit && !this.inside && (!tv || tv.chase)) this._roof(P, L, car);
     // Shake from rough ground and hits.
     this.kick *= Math.exp(-dt * 5.5);
     const rough = this.inside ? 0 : this.orbit || V.side || (tv && !tv.on) ? 0 : (car.grounded ? 1 : 0.15) * sat(sp / 45) * 0.018;

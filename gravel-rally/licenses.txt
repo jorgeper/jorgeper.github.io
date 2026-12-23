@@ -37,8 +37,8 @@ Changes: spoken pace notes were generated with the voice and filtered to sound l
 The clips are shared under the same licence.
 
 
-Ground, plant, rock and sky scans (assets/ground, assets/veg, assets/sky)
-=========================================================================
+Ground, plant, rock, wall and sky scans (assets/ground, assets/veg, assets/sights, assets/sky)
+==============================================================================================
 
 From Poly Haven (https://polyhaven.com), CC0 1.0, public domain: https://creativecommons.org/publicdomain/zero/1.0/
 

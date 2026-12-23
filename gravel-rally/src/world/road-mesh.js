@@ -18,6 +18,7 @@ export class RoadMesh {
         g.setAttribute('position', new THREE.BufferAttribute(r.pos, 3));
         g.setAttribute('normal', new THREE.BufferAttribute(r.nor, 4, true));
         g.setAttribute('aRoad', new THREE.BufferAttribute(r.att, 4));
+        g.setAttribute('aSurf', new THREE.BufferAttribute(r.surf, 4));
         g.setAttribute('aS', new THREE.BufferAttribute(r.uv, 2));
         if (!this.index) {
           const idx = [];

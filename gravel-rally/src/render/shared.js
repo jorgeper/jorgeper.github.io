@@ -13,6 +13,7 @@ export const U = {
   uSnow: { value: 0 },                               // weather: how much snow lies on the ground, 0 to 1
   tPlace: { value: null }, uPlace: { value: new THREE.Vector3(0, 0, 1) },      // which place lies where, along z
   uHeadP: { value: new THREE.Vector3() }, uHeadD: { value: new THREE.Vector3(0, 0, 1) }, uHeadC: { value: new THREE.Color(0, 0, 0) },   // headlamps
+  uCave: { value: 0 }, uCaveDay: { value: 0 }, uReflY: { value: 0 },      // how dark it is round the car under a roof, and by how much its lamps show there in daytime; height of the mirrored water
   uTailP: { value: new THREE.Vector3() }, uTailC: { value: new THREE.Color(0, 0, 0) },                                                // tail lamps
   uWet: { value: 0 },                                // weather: how wet the ground is, 0 to 1
   uCloud: { value: new THREE.Vector3() }, uHeat: { value: 0 },     // cloud shadows: offset and strength; hot air over the ground
@@ -36,6 +37,10 @@ float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y); }
 float fbm2(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.03+17.1; a*=.5; } return s; }
 `;
+
+/** What the open ground is like here: x straw, y lush grass, z heather, w flowers. The grass and the soil under it both ask. */
+export const MEADOW = /* glsl */`
+vec4 meadow(vec2 P){ return smoothstep(vec4(.50,.52,.60,.46), vec4(.74,.76,.78,.72), vec4(vnoise(P*.026+7.),vnoise(P*.031+43.),vnoise(P*.037+81.),vnoise(P*.052+120.))); }`;
 
 /** Car lamps as seen by things that are not ordinary materials: haze, rain, snow, dust and marker posts. */
 export const LAMPS = /* glsl */`
