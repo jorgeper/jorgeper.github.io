@@ -5,19 +5,21 @@ export const WEATHERS = { dry: 'Dry', rain: 'Rain', snow: 'Snow' };
 // Where the sun sits in each sky photo.
 const PHOTO = { golden: { srcAz: 229.8, srcEl: 7.27 }, day: { srcAz: 214.26, srcEl: 47.89 }, grey: { srcAz: 209.61, srcEl: 22.89 } };
 
+// az: where the sun stands. Roads mostly run towards 0, so near 90 it lights the car from the side
+// and shines into your eyes only on the odd bend.
 const BASE = {
-  file: 'day', el: 44, az: -48, sun: [1, 0.93, 0.82], power: 10.5, sky: 1.15, tint: [1, 1, 1], sat: 1, env: 1, ground: [0.19, 0.18, 0.12],
-  fog: [0.52, 0.62, 0.76], fogSun: [0.45, 0.4, 0.3], density: 0.0007, fall: 0.009, ambient: [0.3, 0.35, 0.4], ev: [0.62, 2.3], disc: 1,
+  file: 'day', el: 44, az: 108, sun: [1, 0.93, 0.82], power: 10.5, sky: 1.15, tint: [1, 1, 1], sat: 1, env: 1, ground: [0.19, 0.18, 0.12],
+  fog: [0.52, 0.62, 0.76], fogSun: [0.45, 0.4, 0.3], density: 0.0007, fall: 0.009, ambient: [0.3, 0.35, 0.4], ev: [0.44, 2.3], disc: 1,
   night: 0, stars: 0, aurora: 0, lamp: 0.35, head: 0, haze: 0.4, satur: 1.06, storm: 0,
 };
 
 const SET = {
-  'evening-dry': { file: 'golden', el: 19, az: 32, sun: [1.0, 0.72, 0.42], power: 9.5, sky: 1.55, env: 1.5, ground: [0.17, 0.14, 0.085], fog: [0.40, 0.43, 0.47], fogSun: [1.05, 0.72, 0.38], density: 0.00115, fall: 0.011, lamp: 1.6 },
-  'evening-rain': { file: 'grey', el: 15, az: 30, sun: [1.0, 0.56, 0.32], power: 3.6, sky: 0.62, tint: [1.16, 0.90, 0.80], env: 0.85, ground: [0.11, 0.09, 0.07], fog: [0.40, 0.35, 0.34], fogSun: [0.75, 0.38, 0.16], density: 0.0030, fall: 0.012, ambient: [0.24, 0.23, 0.25], lamp: 8, storm: 0.35 },
-  'evening-snow': { file: 'golden', el: 15, az: 32, sun: [1.0, 0.68, 0.44], power: 9.5, sky: 1.45, tint: [1.10, 0.98, 0.94], env: 1.0, ground: [0.42, 0.39, 0.40], fog: [0.50, 0.49, 0.56], fogSun: [0.85, 0.52, 0.28], density: 0.0014, fall: 0.012, ambient: [0.36, 0.36, 0.42], ev: [0.55, 2.0], lamp: 4 },
+  'evening-dry': { file: 'golden', el: 19, az: 74, sun: [1.0, 0.72, 0.42], power: 12, sky: 1.55, env: 1.5, ground: [0.17, 0.14, 0.085], fog: [0.40, 0.43, 0.47], fogSun: [1.05, 0.72, 0.38], density: 0.00115, fall: 0.011, lamp: 1.6 },
+  'evening-rain': { file: 'grey', el: 15, az: 76, sun: [1.0, 0.56, 0.32], power: 3.6, sky: 0.62, tint: [1.16, 0.90, 0.80], env: 0.85, ground: [0.11, 0.09, 0.07], fog: [0.40, 0.35, 0.34], fogSun: [0.75, 0.38, 0.16], density: 0.0030, fall: 0.012, ambient: [0.24, 0.23, 0.25], lamp: 8, storm: 0.35 },
+  'evening-snow': { file: 'golden', el: 15, az: 76, sun: [1.0, 0.68, 0.44], power: 9.5, sky: 1.45, tint: [1.10, 0.98, 0.94], env: 1.0, ground: [0.42, 0.39, 0.40], fog: [0.50, 0.49, 0.56], fogSun: [0.85, 0.52, 0.28], density: 0.0014, fall: 0.012, ambient: [0.36, 0.36, 0.42], ev: [0.42, 2.0], lamp: 4 },
   'day-dry': { file: 'day' },
-  'day-rain': { file: 'grey', el: 40, az: 25, sun: [0.86, 0.92, 1.0], power: 1.5, sky: 0.85, env: 0.95, ground: [0.13, 0.13, 0.11], fog: [0.58, 0.62, 0.66], fogSun: [0.12, 0.12, 0.12], density: 0.0032, fall: 0.012, lamp: 7, storm: 0.2 },
-  'day-snow': { file: 'grey', el: 30, az: 28, sun: [1.0, 0.95, 0.88], power: 4.6, sky: 1.05, tint: [1.04, 1.02, 1.02], env: 0.95, ground: [0.55, 0.58, 0.64], fog: [0.72, 0.77, 0.84], fogSun: [0.22, 0.20, 0.17], density: 0.0034, fall: 0.012, ambient: [0.44, 0.46, 0.50], ev: [0.60, 2.0], lamp: 6 },
+  'day-rain': { file: 'grey', el: 40, az: 116, sun: [0.86, 0.92, 1.0], power: 1.5, sky: 0.85, env: 0.95, ground: [0.13, 0.13, 0.11], fog: [0.58, 0.62, 0.66], fogSun: [0.12, 0.12, 0.12], density: 0.0032, fall: 0.012, lamp: 7, storm: 0.2 },
+  'day-snow': { file: 'grey', el: 30, az: 112, sun: [1.0, 0.95, 0.88], power: 4.6, sky: 1.05, tint: [1.04, 1.02, 1.02], env: 0.95, ground: [0.55, 0.58, 0.64], fog: [0.72, 0.77, 0.84], fogSun: [0.22, 0.20, 0.17], density: 0.0034, fall: 0.012, ambient: [0.44, 0.46, 0.50], ev: [0.42, 2.0], lamp: 6 },
   'night-dry': { file: 'day', el: 36, az: -34, sun: [0.60, 0.72, 1.0], power: 1.9, sky: 0.042, tint: [0.55, 0.72, 1.25], sat: 0.55, env: 1.5, ground: [0.008, 0.010, 0.015], fog: [0.018, 0.026, 0.044], fogSun: [0.020, 0.025, 0.040], density: 0.0014, stars: 1 },
   'night-rain': { file: 'grey', el: 40, az: 25, sun: [0.62, 0.74, 1.0], power: 0.7, sky: 0.028, tint: [0.72, 0.84, 1.15], sat: 0.5, env: 1.6, ground: [0.006, 0.008, 0.011], fog: [0.018, 0.023, 0.034], fogSun: [0.004, 0.005, 0.008], density: 0.0036, haze: 1.0, storm: 1 },
   'night-snow': { file: 'day', el: 34, az: -34, sun: [0.60, 0.74, 1.0], power: 1.35, sky: 0.034, tint: [0.60, 0.78, 1.2], sat: 0.5, env: 1.4, ground: [0.026, 0.033, 0.046], fog: [0.030, 0.040, 0.060], fogSun: [0.018, 0.022, 0.034], density: 0.0026, stars: 0.8, aurora: 1, haze: 0.8 },

@@ -38,6 +38,10 @@
         <label><input type="radio" name="mode" id="mode-rally" value="rally"><span>Rally</span></label>
         <label><input type="radio" name="mode" id="mode-real" value="real"><span>Real</span></label>
       </fieldset>
+      <fieldset id="from" class="seg two"><legend>Drive from</legend>
+        <label><input type="radio" name="from" id="from-out" value="out" checked><span>Outside</span></label>
+        <label><input type="radio" name="from" id="from-in" value="in"><span>The cockpit</span></label>
+      </fieldset>
       <fieldset id="places" class="seg four"><legend>Start in</legend>
         <label><input type="radio" name="place" id="place-forest" value="forest"><span>Forest</span></label>
         <label><input type="radio" name="place" id="place-autumn" value="autumn"><span>Autumn</span></label>
@@ -64,7 +68,8 @@
       <details id="tune"><summary>How wild is it? <b id="wild">Lively</b></summary>
         <div id="presets"><button type="button" data-p="gentle">Gentle</button><button type="button" data-p="lively">Lively</button><button type="button" data-p="mudbath">Mud bath</button></div>
         <label class="rng"><span>Puddles</span><input type="range" id="r-puddles" min="0" max="100" step="5"><output id="v-puddles"></output></label>
-        <label class="rng"><span>Bumps and jumps</span><input type="range" id="r-bumps" min="0" max="100" step="5"><output id="v-bumps"></output></label>
+        <label class="rng"><span>Bumps</span><input type="range" id="r-bumps" min="0" max="100" step="5"><output id="v-bumps"></output></label>
+        <label class="rng"><span>Jumps</span><input type="range" id="r-jumps" min="0" max="100" step="5"><output id="v-jumps"></output></label>
         <label class="rng"><span>Mud</span><input type="range" id="r-mud" min="0" max="100" step="5"><output id="v-mud"></output></label>
         <label class="rng"><span>Sliding</span><input type="range" id="r-slides" min="0" max="100" step="5"><output id="v-slides"></output></label>
         <label class="rng"><span>Splash and spray</span><input type="range" id="r-fx" min="0" max="100" step="5"><output id="v-fx"></output></label>

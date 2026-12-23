@@ -9,7 +9,7 @@ export class Theatre {
   /** o: { G, car, tape, dir, rig, crash, props, fx, wind, cake, wx, model, pipe, audio, travel(s), roll(dt), leave(), cinema(on) } */
   constructor(o) {
     Object.assign(this, o); this.playing = false; this.t = 0; this.idle = 0; this.speed = 1; const el = $('tv-cam'); for (const k in CAMS) el.add(new Option(CAMS[k], k));
-    el.onchange = () => { this.dir.plan(el.value); this.dir.stale = true; el.blur(); }; $('tv-slow').onchange = (e) => { this.dir.slow = e.target.value; e.target.blur(); }; $('tv-cine').onchange = (e) => { this.cinema(e.target.checked); e.target.blur(); };
+    el.onchange = () => { if (el.value === 'cockpit') this.inside.load(); this.dir.plan(el.value); this.dir.stale = true; el.blur(); }; $('tv-slow').onchange = (e) => { this.dir.slow = e.target.value; e.target.blur(); }; $('tv-cine').onchange = (e) => { this.cinema(e.target.checked); e.target.blur(); };
     $('tv-play').onclick = () => this.toggle(); $('tv-prev').onclick = () => this.jump(-1); $('tv-next').onclick = () => this.jump(1); $('tv-exit').onclick = () => this.close(); for (const b of document.querySelectorAll('#tv button')) b.addEventListener('pointerup', () => b.blur());
     const s = $('tv-t'); s.oninput = () => { this.drag = true; $('tv-time').textContent = `${clock(+s.value - this.tape.start)} / ${clock(this.tape.length - this.tape.start)}`; }; s.onchange = () => { this.drag = false; this.seek(+s.value); s.blur(); };
     for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, () => { this.idle = 0; });
@@ -18,7 +18,7 @@ export class Theatre {
   get worth() { return this.tape.length - this.tape.start > 2; }
 
   open(from = this.tape.start) {
-    const T = this.tape; if (!this.worth) return false; T.on = false; this.held = T.hold(); this.crash.replaying = true; this.G.state = 'replay'; this.G.slow = this.G.look = 0; this.rig.wreck = null; this.dir.plan($('tv-cam').value); this.dir.slow = $('tv-slow').value; this.rig.tv = this.dir; this.dir.on = false; this.cinema($('tv-cine').checked);
+    const T = this.tape; if (!this.worth) return false; T.on = false; this.held = T.hold(); this.crash.replaying = true; this.G.state = 'replay'; this.G.slow = this.G.look = 0; this.rig.wreck = null; if ($('tv-cam').value === 'cockpit') this.inside.load(); this.dir.plan($('tv-cam').value); this.dir.slow = $('tv-slow').value; this.rig.tv = this.dir; this.dir.on = false; this.cinema($('tv-cine').checked);
     const s = $('tv-t'); s.min = T.start; s.max = T.length; const M = $('tv-marks'); M.replaceChildren(); for (const h of this.dir.stars) { const i = document.createElement('i'); i.className = h.type; i.style.left = `${((h.t - T.start) / (T.length - T.start)) * 100}%`; M.append(i); }
     $('tv').hidden = false; document.body.classList.add('watching'); this.playing = true; this.idle = 0; this.audio.fade(1); this.seek(from); return true;
   }
@@ -32,7 +32,7 @@ export class Theatre {
   _dirt(t) { const d = this.tape.dirtAt(t), S = this.model.S; this.cake.clear(); S.uDirt.value = S.uDust.value = 0; if (d) { this.cake.t.set(d.cake); this.cake.wet = d.wet; this.cake.col = d.col.slice(); this.cake._send(); S.uDirt.value = d.dirt; S.uDust.value = d.dust; S.uBugs.value = d.bugs || 0; } }
 
   seek(t) {
-    const T = this.tape; t = clamp(t, T.start, T.length - 0.1); this._wipe(); const a = Math.max(T.start, t - LEAD); T.settle(a); this.wx.snap = true; T.pose(a); this._dirt(a); this.t = a; this.to = t; this.dir.stale = true; this.rig.snap = true; this.travel(this.car.s); this._show();
+    const T = this.tape; t = clamp(t, T.start, T.length - 0.1); this._wipe(); const a = Math.max(T.start, t - LEAD); T.settle(a); this.wx.snap = true; T.pose(a); this._dirt(a); this.t = this.dir.t = a; this.to = t; this.dir.dt = this.dir.real = 0; this.dir.stale = true; this.rig.snap = true; this.travel(this.car.s); this._show();
   }
   _show() { $('tv-play').textContent = this.playing ? 'Pause' : 'Play'; $('tv-play').classList.toggle('go', !this.playing); }
 

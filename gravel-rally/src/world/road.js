@@ -11,7 +11,7 @@ const RADIUS = [0, 15, 24, 37, 56, 90, 160];
 export const MAX_INFLUENCE = 52; // metres from the centre line in which the road shapes the land
 
 export class Road {
-  /** opts: puddles, bumps, mud (0 none, 1 normal, 2 and up a lot), wet and snow (0 or 1). Same seed, same route, whatever the options. */
+  /** opts: puddles, bumps, jumps, mud (0 none, 1 normal, 2 and up a lot; without jumps they follow the bumps), wet and snow (0 or 1). Same seed, same route, whatever the options. */
   constructor(seed, natural, axisX, opts = {}, tour = null) {
     this.seed = seed; this.tour = tour; this._pw = new Float32Array(4);
     this.o = { puddles: 1, bumps: 1, mud: 1, wet: 0, snow: 0, ...opts };
@@ -31,6 +31,7 @@ export class Road {
     this.prevDir = 1;
     this.nextFeature = 170;
     this.nextFord = 300;
+    this.jrand = rng(seed * 13 + 5); this.scan = 150; this.nextJump = 190; this.easy = this.fast = 0;
     this.nextSoft = 230;              // the next mud bath or run of bumps
     this._layStraight(150);
   }
@@ -74,7 +75,7 @@ export class Road {
   }
 
   _features(start, len, straight) {
-    const r = this.frand, { puddles: P, bumps: B, mud: M } = this.o;
+    const r = this.frand, { puddles: P, bumps: B, jumps: J, mud: M } = this.o;
     if (len < 34) return;
     // Mud baths and runs of bumps fit in shorter gaps, and between the bigger things.
     const soft = () => {
@@ -98,14 +99,28 @@ export class Road {
       return;
     }
     const big = Math.sqrt(Math.max(B, 0.12));
-    if (len > 90 && r() < 0.66 && B > 0.1) {
+    if (len > 90 && r() < 0.66 && B > 0.1 && J === undefined) {
       this.features.push({ type: 'jump', s, amp: r.range(0.75, 1.25) * lerp(0.7, 1.22, sat(B / 2)), w: r.range(6.5, 8.5) });
       this.nextFeature = s + r.range(190, 430) / big;
     } else {
-      this.features.push({ type: 'crest', s, amp: r.range(0.5, 1.0) * Math.min(1.15, big), w: r.range(10, 15) });
+      this.features.push({ type: 'crest', s, amp: r.range(0.5, 1.0) * Math.min(1.15, big) * (J < 0.08 ? 0.4 : 1), w: r.range(10, 15) * (J < 0.08 ? 1.5 : 1) });
       this.nextFeature = s + r.range(110, 260) / big;
     }
     if (len > 130) soft();
+  }
+
+  /** Jumps by the slider: it walks along the finished route and builds one wherever the road runs easily enough for take-off and landing. */
+  _jumps() {
+    const J = this.o.jumps, end = this.s - 86; if (J === undefined || J < 0.08) return;
+    const r = this.jrand, most = sat((J - 1) / 1.2), bend = 1 / lerp(260, 160, most), k = (s) => Math.abs(this.raw[s - this.rawBase].k);
+    for (; this.scan < end; this.scan++) {
+      const s = this.scan, q = k(s); this.easy = q > bend ? 0 : this.easy + 1; this.fast = q > 0.022 ? 0 : this.fast + 1;
+      if (s < this.nextJump || this.easy < 24 || this.fast < 45) continue;
+      let ok = true; for (let u = 1; u < 84 && ok; u += 2) ok = k(s + u) < (u < 50 ? bend : 0.019);
+      if (!ok || this.features.some((f) => (f.type === 'ford' ? Math.abs(f.s - s) < 42 + (f.L || 0) : f.type === 'mud' ? Math.abs(f.s - s) < 14 + f.w : f.s > s - 44 && f.s <= s - 22))) continue;
+      this.features = this.features.filter((f) => f.type === 'ford' || f.type === 'mud' || Math.abs(f.s - s) > 44);   // a jump takes the place of the smaller humps round it
+      this.features.push({ type: 'jump', s, amp: r.range(0.78, 1.22) * lerp(0.85, 1.36, sat(J / 2)), w: r.range(6.6, 8) * lerp(1, 0.68, sat(J / 2.2)) }); this.nextJump = s + Math.max(46, r.range(0.65, 1.35) * 330 / J ** (J < 1 ? 1.2 : 2));
+    }
   }
 
   _layPiece() {
@@ -191,7 +206,7 @@ export class Road {
         if (f.type === 'ford') { if (!f.L && Math.abs(f.s - s) < 22) ford = 1; } else if (f.type === 'mud') bath = Math.max(bath, smoothstep(f.w + 3, f.w - 5, Math.abs(f.s - s)));
       }
       mud = Math.max(mud, bath);
-      const W = this.tour ? this.tour.at(r.x, r.z, this._pw) : [1, 0, 0, 0], ps = W[2], ds = W[3], sn = Math.max(this.o.snow, smoothstep(0.35, 0.7, ps));
+      const W = this.tour ? this.tour.at(r.x, r.z, this._pw) : [1, 0, 0, 0], ps = W[2], ds = W[3], sn = Math.max(this.o.snow * (1 - smoothstep(0.18, 0.5, ds)), smoothstep(0.35, 0.7, ps));
       mud = Math.max(mud, ford * (this.o.mud < 0.05 ? 0.4 : 1)) * (1 - ds) * (1 - 0.45 * ps);
       // In the desert drifts of soft sand lie across the road instead: kept as minus mud.
       if (ds > 0) mud -= ds * smoothstep(-0.18, 0.5, noise1(s / 47 + this.seed * 0.31) + 0.35 * noise1(s / 13 + 4) + (this.o.mud - 1) * 0.3);
@@ -253,7 +268,7 @@ export class Road {
   }
 
   ensure(sAhead) {
-    while (this.s < sAhead + 260) this._layPiece();
+    while (this.s < sAhead + 260) { this._layPiece(); this._jumps(); }
     const need = Math.min(sAhead, this.s - 140) - this.end;
     if (need > 0) this._bake(need);
   }

@@ -224,7 +224,7 @@ export class Crash {
   /** Per frame: hinged panels, falling trees, steam. */
   update(dt, origin) {
     this.origin = origin; const c = this.car, M = this.model;
-    for (const e of c.events) if (e.type === 'ground' && e.v > 3.4) { const p = e.p; this.hit({ x: p[0], y: p[1], z: p[2] }, { x: 0, y: 0, z: p[2] > 1 ? -0.8 : p[2] < -1 ? 0.8 : 0.1 }, Math.min(e.v * 1.1, 11), 'ground', { x: c.pos.x + c.X.x * p[0] + c.Z.x * p[2], y: c.pos.y - 0.3, z: c.pos.z + c.X.z * p[0] + c.Z.z * p[2] }, e.n); }
+    for (const e of c.events) if (e.type === 'ground' && e.v > (c.mode.power > 0.5 ? 6 : 3.4)) { const p = e.p; this.hit({ x: p[0], y: p[1], z: p[2] }, { x: 0, y: 0, z: p[2] > 1 ? -0.8 : p[2] < -1 ? 0.8 : 0.1 }, Math.min(e.v * 1.1, 11), 'ground', { x: c.pos.x + c.X.x * p[0] + c.Z.x * p[2], y: c.pos.y - 0.3, z: c.pos.z + c.X.z * p[0] + c.Z.z * p[2] }, e.n); }
     const P = M.panels || {}, T = this.clock || 0, q = Math.min(dt, 0.03);
     // A loose bonnet lifts in the wind, then goes over the roof.
     if (P.bonnet && this.loose.bonnet && !this.gone.bonnet) { const lift = sat(c.speed / 34) * 0.5 + 0.08, tgt = lift + Math.sin(T * 23) * 0.05 * sat(c.speed / 15); this.flapV += ((tgt - this.flapOpen) * 60 - this.flapV * 6) * q; this.flapOpen = clamp(this.flapOpen + this.flapV * q, 0, 1.3); this._hinge(P.bonnet, V(0, 0.92, 0.80), 'x', -this.flapOpen); if (this.flapOpen > 0.50 && c.speed > 25 && !this.replaying) { this.wear.wind = (this.wear.wind || 0) + dt; if (this.wear.wind > 1.6) this.tear('bonnet', { x: 0, z: 0 }, 6); } }

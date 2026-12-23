@@ -17,8 +17,8 @@ export async function loadBody(id, lite = false) {
   return (cache[id] = { h, b, o: 4 + n });
 }
 
-const ATL = /* glsl */`
-uniform sampler2D tPaint, tMask; uniform float uDirt, uDust, uBrake, uWetCar, uLamp, uBeads, uBeadT, uLeft, uRight; uniform vec3 uMudCol, uDustCol; const float PPMS = ${(ATLAS.PPM / ATLAS.SIZE).toFixed(6)};
+export const ATL = /* glsl */`
+uniform sampler2D tPaint, tMask; uniform float uInside, uDirt, uDust, uBrake, uWetCar, uLamp, uBeads, uBeadT, uLeft, uRight; uniform vec3 uMudCol, uDustCol; const float PPMS = ${(ATLAS.PPM / ATLAS.SIZE).toFixed(6)};
 varying vec3 vRest, vRestN; varying vec4 vPart;
 vec2 atlasUv(vec3 p, vec3 n){
   // The pictures of the nose and tail only go on the nose and the tail; edges elsewhere take the colour of the side or top they belong to.
@@ -61,13 +61,15 @@ function dirty(mat, S, strength = 1) {
   });
 }
 
+/** Door mirrors are set for the driver, who sees the road behind in both. */
+const aim = (g, s) => { const n = g.attributes.normal, v = s > 0 ? [-0.21, 0.06, -0.976] : [0.41, 0.03, -0.911]; for (let i = 0; i < n.count; i++) n.setXYZ(i, ...v); return g; };
 export class CarModel {
   static mark(m) { return carMark(m); }
   /** lite: fewer triangles and less going on in the cabin, for slower machines. */
   constructor(renderer, lite = false) {
     this.lite = lite;
     this.group = new THREE.Group(); this.group.matrixAutoUpdate = true;
-    this.S = { uDirt: { value: 0 }, uDust: { value: 0 }, uBrake: { value: 0 }, uMudCol: { value: new THREE.Color(0.105, 0.07, 0.04) }, uDustCol: { value: new THREE.Color(0.2415, 0.161, 0.092) }, tPaint: { value: null }, tMask: { value: null }, uWetCar: { value: 0 }, uLamp: { value: 1 }, tCube: { value: null }, uCube: { value: 0 }, uBeads: { value: 0 }, uBeadT: { value: 0 }, uBugs: { value: 0 }, uGlow: { value: 0.35 }, uAmbC: U.uAmbient, uWip: { value: new THREE.Vector4(0, 0, 0, 1) }, uWipeA: { value: 0 }, uHotDisc: { value: 0 }, uLeft: { value: 1 }, uRight: { value: 1 }, ...Cake.uniforms() };
+    this.S = { uInside: { value: 0 }, uDirt: { value: 0 }, uDust: { value: 0 }, uBrake: { value: 0 }, uMudCol: { value: new THREE.Color(0.105, 0.07, 0.04) }, uDustCol: { value: new THREE.Color(0.2415, 0.161, 0.092) }, tPaint: { value: null }, tMask: { value: null }, uWetCar: { value: 0 }, uLamp: { value: 1 }, tCube: { value: null }, uCube: { value: 0 }, uBeads: { value: 0 }, uBeadT: { value: 0 }, uBugs: { value: 0 }, uGlow: { value: 0.35 }, uAmbC: U.uAmbient, uWip: { value: new THREE.Vector4(0, 0, 0, 1) }, uWipeA: { value: 0 }, uHotDisc: { value: 0 }, uLeft: { value: 1 }, uRight: { value: 1 }, ...Cake.uniforms() };
     this.aniso = renderer.capabilities.getMaxAnisotropy();
     this._materials();
   }
@@ -90,7 +92,7 @@ export class CarModel {
         float px = max(length(dFdx(vRest)),length(dFdy(vRest)))*${(ATLAS.PPM / ATLAS.SIZE).toFixed(6)};
         vec2 g1 = vec2(px,0.), g2 = vec2(0.,px);
         vec4 mk = textureGrad(tMask, auv, g1, g2);
-        bool inner = vPart.y > .5 || (!gl_FrontFacing);
+        bool inner = vPart.y > .5 || (!gl_FrontFacing); if(uInside > .5 && vPart.y > .5) discard;
         bool rubber = (vPart.y > .2 && vPart.y < .45) || (mk.r > .5 && !inner), cabin = inner && vPart.y < .85 && vPart.y > .5;
         vec3 base = textureGrad(tPaint, auv, g1, g2).rgb; if(rubber){ base = vec3(.012); mk.g = .5; mk.b = 0.; }
         if(rn.y < -.55) { base = vec3(.02); mk.g = .5; }
@@ -231,7 +233,7 @@ export class CarModel {
     const trim = [];
     for (const s of [1, -1]) trim.push(bx(0.02, 0.022, 0.15, s * 0.795, 0.862, -0.43, 0.005), bx(0.012, 0.012, 0.98, s * 0.566, 1.340, -0.47, 0.004));
     this._add(mergeGeometries(trim.filter((_, i) => i % 2)), M.black); for (const s of [1, -1]) this._add(trim[s > 0 ? 0 : 2], M.black, this.panels[s > 0 ? 'doorL' : 'doorR']);
-    for (const s of [1, -1]) { const g = new THREE.Group(); g.position.set(s * 0.785, 0.998, 0.42); this.panels[s > 0 ? 'doorL' : 'doorR'].add(g); this._add(this.mirG[s > 0 ? 'L' : 'R'], M.chrome, g); this._add(new THREE.CircleGeometry(1, 24).scale(0.053, 0.041, 1).rotateY(Math.PI).translate(s * 0.055, 0.028, -0.031), M.glassy, g); this[s > 0 ? 'mirL' : 'mirR'] = g; }
+    for (const s of [1, -1]) { const g = new THREE.Group(); g.position.set(s * 0.785, 0.998, 0.42); this.panels[s > 0 ? 'doorL' : 'doorR'].add(g); this._add(this.mirG[s > 0 ? 'L' : 'R'], M.chrome, g); this._add(aim(new THREE.CircleGeometry(1, 24).scale(0.053, 0.041, 1).rotateY(Math.PI).translate(s * 0.055, 0.028, -0.031), s), M.glassy, g); this[s > 0 ? 'mirL' : 'mirR'] = g; }
     this._add(tube([[0.34, 0.33, -1.5], [0.36, 0.335, -1.9], [0.36, 0.33, -2.09]], 0.031), M.steel); this.exhaust = new THREE.Vector3(0.36, 0.33, -2.12);
     this._aerial(0.18, 1.40, -0.80, 0.85, -0.45);
     const pins = []; for (const s of [1, -1]) { pins.push(new THREE.CylinderGeometry(0.02, 0.02, 0.01, 12).translate(s * 0.44, 0.848, 1.66)); } this._add(mergeGeometries(pins), M.chrome, this.panels.bonnet);
@@ -247,7 +249,7 @@ export class CarModel {
     const pod = this.pod = new THREE.Group(), night = this.nightPod = new THREE.Group(); this.body.add(pod); pod.add(night); night.visible = false; this._add(tube([[-0.44, 0.50, 2.0], [-0.2, 0.50, 2.05], [0.2, 0.50, 2.05], [0.44, 0.50, 2.0]], 0.014), M.black, night);
     for (const x of [-0.36, -0.125, 0.125, 0.36]) this._lamp(x, 0.60, 2.075 - x * x * 0.5, 0.094, { parent: night, deep: 0.095, list: this.spots });
     const trim = []; for (const s of [1, -1]) trim.push(bx(0.02, 0.025, 0.14, s * 0.845, 0.90, -0.33, 0.006), bx(0.02, 0.025, 0.12, s * 0.845, 0.94, -1.06, 0.006));
-    for (const s of [1, -1]) { const D = this.panels[s > 0 ? 'doorL' : 'doorR']; this._add(trim[s > 0 ? 0 : 2], M.black, D); this._add(trim[s > 0 ? 1 : 3], M.black, this.panels[s > 0 ? 'rdoorL' : 'rdoorR']); const g = new THREE.Group(); g.position.set(s * 0.800, 1.035, 0.60); D.add(g); this._add(this.mirG[s > 0 ? 'L' : 'R'], this.m.carbon, g); this._add(new THREE.CircleGeometry(1, 24).scale(0.084, 0.047, 1).rotateY(Math.PI - s * 0.16).translate(s * 0.075, 0.024, -0.030), M.glassy, g); this[s > 0 ? 'mirL' : 'mirR'] = g; }
+    for (const s of [1, -1]) { const D = this.panels[s > 0 ? 'doorL' : 'doorR']; this._add(trim[s > 0 ? 0 : 2], M.black, D); this._add(trim[s > 0 ? 1 : 3], M.black, this.panels[s > 0 ? 'rdoorL' : 'rdoorR']); const g = new THREE.Group(); g.position.set(s * 0.800, 1.035, 0.60); D.add(g); this._add(this.mirG[s > 0 ? 'L' : 'R'], this.m.carbon, g); this._add(aim(new THREE.CircleGeometry(1, 24).scale(0.084, 0.047, 1).rotateY(Math.PI + s * 0.167).translate(s * 0.075, 0.024, -0.0315), s), M.glassy, g); this[s > 0 ? 'mirL' : 'mirR'] = g; }
     for (const s of [1, -1]) { const v = []; for (let i = 0; i < 4; i++) v.push(bx(0.215, 0.005, 0.040, 0, 0, 0, 0.001).rotateX(-0.55).translate(s * 0.24, 0.862 - i * 0.0085, 1.345 + i * 0.05)); this._add(mergeGeometries(v), M.black, this.panels.bonnet); }
     this._add(tube([[-0.42, 0.30, -1.5], [-0.44, 0.31, -1.85], [-0.44, 0.31, -2.0]], 0.045), M.steel); this.exhaust = new THREE.Vector3(-0.44, 0.31, -2.02);
     this._aerial(0.20, 1.41, -1.08, 0.7, -0.5);

@@ -18,7 +18,7 @@ export const CARS = {
     grip: 1.0,
     frontGrip: 0.97,
     rearGrip: 1.07,
-    help: { drift: 0.36, k: 22000, d: 6000, tc: 0.72, grip: 0.14, berm: 3.0 },   // slide control: see physics.js
+    help: { drift: 0.36, k: 22000, d: 6000, tc: 0.72, grip: 0.14, berm: 3.0, wide: 1.15, top: 46 },   // slide control: see physics.js. wide, top: how much bigger power slides get, and the speed (m/s) they pull up to
     drive: [0, 1],            // front / rear torque share
     lsd: { preload: 70, lock: 0.5 },
     cda: 0.92, down: 0.35,
@@ -48,7 +48,7 @@ export const CARS = {
     grip: 1.06,
     frontGrip: 0.99,
     rearGrip: 1.02,
-    help: { drift: 0.25, k: 24000, d: 7000, tc: 0.6, grip: 0.22, berm: 4.4 },
+    help: { drift: 0.25, k: 24000, d: 7000, tc: 0.6, grip: 0.22, berm: 4.4, wide: 2.0, top: 53 },
     drive: [0.42, 0.58],
     lsd: { preload: 90, lock: 0.55 },
     cda: 1.0, down: 1.1,
@@ -67,11 +67,11 @@ export const CARS = {
 /** Surfaces: grip, how slip builds, and rolling drag. What sinking into them costs comes on top, from soil.js. */
 // How the game treats you. assist: the slide control, traction and brake aids. guide: steers you back towards
 // the road and slows you for corners that are too tight. grip: a multiplier. dent: how easily the car breaks.
-// hurt: how much a broken car shows it in the way it drives.
+// hurt: how much a broken car shows it in the way it drives. power: power slides, big and held for you, that keep their speed.
 export const MODES = {
-  arcade: { name: 'Arcade', assist: 1, guide: 1, grip: 1.10, dent: 0.35, hurt: 0 },
-  rally: { name: 'Rally', assist: 1, guide: 0, grip: 1, dent: 1, hurt: 0.35 },
-  real: { name: 'Real', foot: 0.8, assist: 0.6, guide: 0, grip: 0.96, dent: 1.15, hurt: 1 },
+  arcade: { name: 'Arcade', assist: 1, guide: 1, power: 1, grip: 1.10, dent: 0.35, hurt: 0 },
+  rally: { name: 'Rally', assist: 1, guide: 0, power: 0.65, grip: 1, dent: 1, hurt: 0.35 },
+  real: { name: 'Real', foot: 0.8, assist: 0.6, guide: 0, power: 0, grip: 0.96, dent: 1.15, hurt: 1 },
 };
 export const SURF = {
   gravel: { mu: 1.0, peak: 0.16, tail: 1.27, drag: 0.018 },

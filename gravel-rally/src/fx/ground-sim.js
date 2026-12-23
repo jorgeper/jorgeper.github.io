@@ -51,14 +51,15 @@ export class GroundSim {
 
   _passes() {
     const px = 1 / this.WS, l = this.WR / this.WS, common = `precision highp float; varying vec2 vUv; uniform sampler2D tW, tF, tBed, tMarks; uniform vec2 uO; uniform float uDt, uTime, uWet, uFall, uFlood; const float S = ${this.WR.toFixed(1)}, PX = ${px.toFixed(9)}, L = ${l.toFixed(6)}, TS = ${this.TR.toFixed(1)}; ${NOISE} ${PLACE}
+      uniform vec4 uR[6];          // where thrown water is raining back down: centre, radius, strength
       uniform vec4 uA[4], uB[4];   // each wheel this frame: path start and end; then half width, speed, strength, clearance
       float cut(vec2 uv){ return texture2D(tMarks,(uO+uv*S)/TS).r; }
       // Height of the ground against the still water line of the nearest puddle.
       float bed(vec2 uv){ return -max(texture2D(tBed,uv).r+uFlood,-.10)-cut(uv); }
       // Distance to the path a wheel swept, and which way is out.
       vec3 sweep(int i, vec2 p){ vec2 a = uA[i].xy, b = uA[i].zw, d = b-a; float q = dot(d,d), t = q > 1e-6 ? clamp(dot(p-a,d)/q,0.,1.) : 1.; vec2 o = p-(a+d*t); float r = length(o); return vec3(o/max(r,1e-4),r); }`;
-    const pass = (fs, u) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: FULL, fragmentShader: common + fs, uniforms: { tPlace: U.tPlace, uPlace: U.uPlace, uSnow: U.uSnow, tW: { value: null }, tF: { value: null }, tBed: { value: null }, tMarks: { value: this.marks.texture }, uO: { value: this.org }, uDt: { value: 0.016 }, uTime: U.uTime, uWet: U.uWet, uFall: U.uFall, uFlood: U.uFlood, uA: this.uA, uB: this.uB, ...u } });
-    this.uA = { value: [V4(), V4(), V4(), V4()] }; this.uB = { value: [V4(), V4(), V4(), V4()] };
+    const pass = (fs, u) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: FULL, fragmentShader: common + fs, uniforms: { tPlace: U.tPlace, uPlace: U.uPlace, uSnow: U.uSnow, tW: { value: null }, tF: { value: null }, tBed: { value: null }, tMarks: { value: this.marks.texture }, uO: { value: this.org }, uDt: { value: 0.016 }, uTime: U.uTime, uWet: U.uWet, uFall: U.uFall, uFlood: U.uFlood, uA: this.uA, uB: this.uB, uR: this.uR, ...u } });
+    this.uR = { value: Array.from({ length: 6 }, V4) }; this.uA = { value: [V4(), V4(), V4(), V4()] }; this.uB = { value: [V4(), V4(), V4(), V4()] };
     // Flow through four pipes to the neighbours: faster where the water stands higher or deeper.
     this.pFlux = pass(/* glsl */`void main(){
       float d = texture2D(tW,vUv).r, e = bed(vUv)+d; vec4 f = texture2D(tF,vUv), n; vec2 o = vec2(PX,0.);
@@ -81,6 +82,8 @@ export class GroundSim {
       vec2 p = uO+vUv*S; float in_ = 0.;
       for(int i=0;i<4;i++){ if(uB[i].z <= 0.) continue; vec3 s = sweep(i,p); float k = smoothstep(uB[i].x+.05,uB[i].x-.03,s.z)*uB[i].z; in_ = max(in_,k);
         d *= 1.-k*uB[i].w; float wake = exp(-pow(max(s.z-uB[i].x,0.)*3.6,2.))*uB[i].z*smoothstep(.002,.02,d)*smoothstep(1.,7.,uB[i].y); foam = max(foam,wake*(.18+.55*vnoise(p*6.)*vnoise(p*15.+3.)*1.6)); turb = max(turb,wake); }
+      for(int i=0;i<6;i++){ vec4 r = uR[i]; if(r.w <= 0. || d < .003) continue; vec2 o2 = (p-r.xy)/r.z; float q = 1.-dot(o2,o2); if(q <= 0.) continue;
+        for(int j=0;j<2;j++){ float fj = float(j); vec2 c = p*(4.2+3.7*fj)+fj*.37, id = floor(c); vec2 h = hash22(id+floor(uTime*22.+fj*.5)*vec2(7.31,3.17)+fj*19.); if(h.x > .13*q*r.w) continue; float l = length(fract(c)-.3-.4*vec2(h.y,fract(h.y*7.3))); d += (.55-l*2.6)*exp(-l*l*22.)*(.022-.009*fj)*min(1.,uDt*70.)*smoothstep(.003,.02,d); foam = max(foam,smoothstep(.30,.06,l)*.62); turb = max(turb,.35*q*r.w); } }
       float e = bed(vUv)+d; vec2 g = vec2(bed(vUv+o.xy)+texture2D(tW,vUv+o.xy).r-e, bed(vUv+o.yx)+texture2D(tW,vUv+o.yx).r-e)/L; 
       foam = max(foam, smoothstep(.35,1.1,length(g))*smoothstep(.004,.03,d)*.55);
       // Springs back to its level in the hollow, soaks away on open ground, gathers in ruts when it rains or the mud is sodden.

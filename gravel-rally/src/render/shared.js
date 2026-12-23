@@ -51,7 +51,7 @@ vec3 lampsAt(vec3 p){
 export const PLACE = /* glsl */`
 uniform sampler2D tPlace; uniform vec3 uPlace; uniform float uSnow;
 vec4 placeAt(vec2 p){ float x = p.x+uPlace.x; return textureLod(tPlace, vec2((p.y+46.*sin(x/173.)+24.*sin(x/61.+2.)-uPlace.y)*uPlace.z,.5), 0.); }
-float snowAt(vec4 pl, float n){ return max(uSnow, smoothstep(.30,.64,pl.z+(n-.5)*.30)); }
+float snowAt(vec4 pl, float n){ return max(uSnow*(1.-smoothstep(.18,.5,pl.w+(n-.5)*.24)), smoothstep(.30,.64,pl.z+(n-.5)*.30)); }
 `;
 export const placeU = (sh) => { sh.uniforms.tPlace = U.tPlace; sh.uniforms.uPlace = U.uPlace; sh.uniforms.uSnow = U.uSnow; };
 const W0 = warp(0), PN = 2048, PS = 10, PD = new Uint8Array(PN * 4), pw = new Float32Array(4);

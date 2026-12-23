@@ -55,7 +55,10 @@ export class Car {
     this.gearHold = 0;
   }
 
-  setMode(name) { this.mode = MODES[name] || MODES.rally; this.assist = this.mode.assist; }
+  setMode(name) { this.mode = MODES[name] || MODES.rally; this.assist = this.mode.assist; this.carve = 0; this.wound = 0; }
+
+  /** How strongly power slides are at work: the driving mode and the sliding setting together. */
+  get power() { return (this.mode.power || 0) * sat(0.35 + 0.75 * this.slide); }
 
   /**
    * Arcade help. Looks where the car will be in a moment: if that is off the road it steers and leans back towards it,
@@ -68,8 +71,8 @@ export class Car {
     const on = k * smoothstep(3, 9, this.vF) * (1 - smoothstep(9, 16, Math.abs(this.lat || 0)));
     g.steer = -clamp(over * 0.34, -0.8, 0.8) * on; g.push = -clamp(over * 2.6, -5.5, 5.5) * on;
     // The fastest it could go now and still make every bend in reach.
-    const S = SURF[this.wheels[2].surf] || SURF.gravel, grip = G * S.mu * this.spec.grip * 1.02; let vm = 99;
-    for (let d = 6; d < v * 2.4 + 12; d += 6) { road.sample(this.s + d, q); vm = Math.min(vm, Math.sqrt(grip / Math.max(Math.abs(q.k), 0.002) + 2 * 5.5 * d)); }
+    const S = SURF[this.wheels[2].surf] || SURF.gravel, grip = G * S.mu * this.spec.grip * (1.02 + 1.05 * this.power); let vm = 99;
+    for (let d = 6; d < v * 2.4 + 12; d += 6) { road.sample(this.s + d, q); vm = Math.min(vm, Math.sqrt(grip / Math.max(Math.abs(q.k), 0.002) + 2 * (5.5 + 2.5 * this.power) * d)); }
     const fast = (speed - vm) / Math.max(8, vm); g.lift = sat(fast * 9 + 0.35) * on; g.brake = sat((fast - 0.03) * 4.5) * 0.7 * on; return g;
   }
 
@@ -185,7 +188,7 @@ export class Car {
       const info = this._info;
       let g = this.land.heightNear(cx, cz, this.s, info);
       w.edge = info.edge; w.lat = info.lat; w.s = info.s; w.depth = info.depth + live.flood; w.mud = Math.max(0, info.mud || 0);   // sand is stored as mud below zero
-      const white = w.white = Math.max(live.snow, smoothstep(0.30, 0.64, info.sn || 0)) > 0.5;
+      const white = w.white = Math.max(live.snow * (1 - smoothstep(0.18, 0.5, info.ds || 0)), smoothstep(0.30, 0.64, info.sn || 0)) > 0.5;
       w.surf = info.edge > 0.35 ? (white ? 'deep' : info.ds > 0.5 ? 'sand' : 'grass') : w.mud > 0.55 ? 'mud' : white ? 'snow' : info.mud < -0.45 ? 'sand' : 'gravel';
       const uy = Math.max(0.25, Y.y);
       // The ground gives. What the tyre meets just ahead decides how much soil there is left to squash.
@@ -201,7 +204,7 @@ export class Car {
         }
         w.heave = Math.max(0, r) * 0.35;
       } else { w.sink = 0; w.rut = 0; w.fresh = 0; w.heave = 0; w.mx = cx; w.mz = cz; }
-      const firm = g; g += w.heave - w.sink - 0.055 * this.flat[w.i];
+      const firm = g; w.wl = firm + w.depth; g += w.heave - w.sink - 0.055 * this.flat[w.i];
       // The contact patch is long enough to swallow single stones.
       w.gf = w.contact ? w.gf + (g - w.gf) * Math.min(1, 0.35 + (speed * dt) / 0.24) : g;
       const L = (this.pos.y + ay - w.gf) / uy - sp.wheelR;
@@ -261,13 +264,13 @@ export class Car {
     if (foot > 0 && this.gear > 1) {
       let k = 0;
       for (const i of driven) k = Math.max(k, wh[i].contact ? wh[i].k : 0);
-      const H = sp.help, dr = this.driftMax(), cut = H.tc * (1.2 - 0.45 * this.slide) * smoothstep(0.22, 0.8, k) + 0.45 * smoothstep(dr, dr + 0.35, Math.abs(this.beta)) * smoothstep(5, 12, speed);
+      const H = sp.help, dr = this.driftMax(), cut = H.tc * (1.2 - 0.45 * this.slide) * (1 - this.power * lerp(0.55, 0.92, smoothstep(0.15, 0.4, Math.abs(this.beta)))) * smoothstep(0.22, 0.8, k) + 0.45 * smoothstep(dr, dr + 0.35, Math.abs(this.beta)) * smoothstep(5, 12, speed);
       this.tc = (this.tc || 0) + (cut - (this.tc || 0)) * damp(18, dt);
       thr *= 1 - Math.min(0.8, this.tc) * foot;
     }
     // Turbo lag for the WRC car.
     if (E.turbo) this.boost += (sat(thr * smoothstep(2200, 4200, rpm)) - this.boost) * damp(thr > 0.4 ? 5.5 : 2.5, dt);
-    const trq = this.torqueAt(rpm) * (E.turbo ? lerp(0.5, 1, this.boost) : 1) * (1 - (0.2 + 0.5 * hurt) * this.damage.engine);
+    const trq = this.torqueAt(rpm) * (E.turbo ? lerp(0.5, 1, this.boost) : 1) * (1 - (0.2 + 0.5 * hurt) * this.damage.engine) * (1 + 0.45 * this.power * smoothstep(0.2, 0.45, Math.abs(this.beta)));
     const friction = 9 + rpm * 0.0082;
     let te = thr * (trq + friction) - friction;
     if (rpm < E.idle) te += (E.idle - rpm) * 0.35;
@@ -387,37 +390,40 @@ export class Car {
       const vy = clamp(this.vel.y / Math.max(8, speed), -0.22, 0.12);
       const pitchErr = vy - Z.y;                       // want the nose along the flight path
       const rollErr = -X.y;
-      this._bodyTorque(-pitchErr * 5200 - dot(this.w, X) * 1500, 0, rollErr * 2600 - dot(this.w, Z) * 700);
+      this._bodyTorque(-pitchErr * 5200 - dot(this.w, X) * 1500, 0, rollErr * (2600 + 5000 * this.power) - dot(this.w, Z) * (700 + 1300 * this.power));
     }
+    // Flying sideways is fine; coming round in the air, or tipping over off one wheel, is not, unless you are driving for real.
+    if (grounded < 3 && this.power > 0 && speed > 6) { const a = Math.atan2(vL, vF), past = Math.max(0, Math.abs(a) - this.driftMax() * 0.8); this._bodyTorque(0, (Math.sign(a) * Math.min(past * 14000, 9000) - wy * 3800) * this.power * (1 - grounded / 4), (-X.y * 16000 - dot(this.w, Z) * 3600) * this.power * (1 - grounded / 4)); }
     // --- Driver aids ---------------------------------------------------------------------------
     if (grounded > 1) {
       // Slide control. Steering asks for a drift angle; within it the tyres alone decide. Past it, or once
       // the wheel is straight again, a steady hand brings the car back in line with where it is going.
-      const H = sp.help, on = this.assist * (1 - 0.85 * inp.hand) * smoothstep(4, 11, vF) * (grounded / 4);
+      const H = sp.help, pw = this.power, on = this.assist * (1 - 0.85 * inp.hand * (1 - pw)) * smoothstep(4, 11, vF) * (grounded / 4);
       if (on > 0) {
         const push = steerIn, dr = this.driftMax(), lo = Math.min(0, -push * dr) - 0.05, hi = Math.max(0, -push * dr) + 0.05;
         const over = this.beta > hi ? this.beta - hi : this.beta < lo ? this.beta - lo : 0;
         const path = this.pathRate || 0;                        // how fast the direction of travel is turning
-        this._bodyTorque(0, clamp(over * H.k, -5200, 5200) * on, 0);
+        this._bodyTorque(0, clamp(over * H.k, -5200 - 4000 * pw, 5200 + 4000 * pw) * on, 0);
         const spinning = (wy - path) * -Math.sign(this.beta || 1) > 0 ? smoothstep(0, 0.22, Math.abs(over)) : 0.35 * smoothstep(0.02, 0.2, Math.abs(over));
         this._bodyTorque(0, -(wy - path) * H.d * spinning * on, 0);
         // Hold the wheel over with the power on and the tail comes round willingly, then hangs there; the
         // engine keeps the car moving through the slide instead of scrubbing all its speed away.
         const gas = sat(inp.throttle * 1.4 - 0.2), want = -push * dr * 0.88, ask = this.slide * gas * Math.abs(push) * smoothstep(7, 14, vF) * on;
-        if (ask > 0.01) this._bodyTorque(0, clamp((this.beta - want) * H.k * 0.42, -3600, 3600) * ask, 0);
-        const carry = this.slide * gas * smoothstep(0.12, 0.5, Math.abs(this.beta)) * (1 - smoothstep(26, 38, speed)) * 4.4 * sp.mass * on;
+        if (ask > 0.01) this._bodyTorque(0, clamp((this.beta - want) * H.k * 0.42, -3600, 3600) * ask * (1 - pw), 0);
+        const carry = this.slide * gas * smoothstep(0.12, 0.5, Math.abs(this.beta)) * (1 - smoothstep(26, 38, speed)) * 4.4 * sp.mass * on * (1 - pw);
         if (carry > 0 && speed > 5) { this.F.x += (this.vel.x / speed) * carry; this.F.z += (this.vel.z / speed) * carry; }
       }
+      if (pw > 0) this._powerSlide(pw, steerIn, sat(inp.throttle * 1.4 - 0.2), this.driftMax(), speed, wy, this.pathRate || 0, Math.atan2(vL, vF), this.assist * grounded / 4, guide);
       // The berm: passing cars sweep loose gravel into a bank along the outside of a bend, and a sliding
       // car can lean on it. It only holds someone who is already steering the right way.
       if (this.assist > 0 && speed > 7 && this.roadTh !== undefined) {
         const ct = Math.cos(this.roadTh), st = Math.sin(this.roadTh), vl = this.vel.x * ct - this.vel.z * st, ahead = this.lat + vl * 0.5, side = Math.sign(ahead), edge = Math.abs(ahead) - (this.roadHw || 3.9);
         const lean = smoothstep(-1.7, 0.1, edge) * (1 - smoothstep(1.2, 3.2, Math.abs(this.lat) - (this.roadHw || 3.9))) * lerp(0.25, 1, sat(-inp.steer * side * 1.6)) * (vl * side > -0.5 ? 1 : 0);
-        if (lean > 0) { const f = -side * lean * this.assist * sp.help.berm * (wh[0].white ? 1.7 : 1) * sp.mass * (grounded / 4); this.F.x += ct * f; this.F.z -= st * f; }
+        if (lean > 0) { const f = -side * lean * this.assist * sp.help.berm * (1 + 1.6 * this.power) * (wh[0].white ? 1.7 : 1) * sp.mass * (grounded / 4); this.F.x += ct * f; this.F.z -= st * f; }
         if (guide.push) { const f = guide.push * sp.mass * (grounded / 4); this.F.x += ct * f; this.F.z -= st * f; }
       }
       this._bodyTorque(0, -wy * 420, 0);
-      if (Y.y < 0.86) this._bodyTorque(0, 0, -X.y * 9000 - dot(this.w, Z) * 1800); // lean back before it rolls over
+      const tip = 0.86 + 0.1 * this.power; if (Y.y < tip) this._bodyTorque(0, 0, (-X.y * 9000 - dot(this.w, Z) * 1800) * (1 + 1.6 * this.power)); // lean back before it rolls over
     }
     this._bodyContacts(dt);
 
@@ -457,7 +463,39 @@ export class Car {
   }
 
   /** The widest angle the slide control lets the car hang at, in radians. */
-  driftMax() { return this.spec.help.drift * (0.62 + 0.76 * this.slide); }
+  driftMax() { return Math.min(0.98, this.spec.help.drift * (0.62 + 0.76 * this.slide) * (1 + this.spec.help.wide * this.power)); }
+
+  /**
+   * Power slides. Steering with the power on, or a pull on the handbrake, throws the tail out and holds it at an angle that
+   * goes with the steering; letting go brings it back. Meanwhile the car keeps its pace, and is carried round the bend it is in.
+   * None of this is how a tyre works. It is how a great driver makes it look.
+   */
+  _powerSlide(pw, push, gas, dr, speed, wy, path, ang, on, guide) {
+    if (speed < 3) { this.carve = 0; return; } on *= smoothstep(3, 8, speed); const H = this.spec.help, m = this.spec.mass, inp = this.input, b = Math.abs(ang), side = Math.sign(ang), hand = sat(inp.hand * 1.5), in_ = smoothstep(0.12, 0.38, b);
+    let want = -push * dr * (1 + 0.15 * hand); if (want * ang < 0 && b > 0.14) want = 0;          // steering the other way first gathers it up
+    const ask = pw * on * Math.max(gas, hand, 0.6 * in_) * smoothstep(0.12, 0.6, Math.abs(push)) * smoothstep(5, 9, speed);
+    if (ask > 0.01) this._bodyTorque(0, (clamp((ang - want) * H.k * 2.4, -17000, 17000) - (wy - path) * H.d * 0.85) * ask, 0);
+    // It never goes round: past the angle asked for it is pushed back, the harder the further, and the swing is taken out of it.
+    const past = b - dr * 1.15 - 0.06; if (past > 0) { const away = -(wy - path) * side; this._bodyTorque(0, side * (Math.min(past * H.k * 1.6, 11000) + Math.max(0, away) * H.d * 1.3) * pw * on, 0); }
+    // Pace: whatever the tyres are scrubbing off is given back, and a little more, up to a good speed for the car.
+    const keep = pw * on * gas * smoothstep(0.08, 0.28, b) * (1 - sat(inp.brake * 3)) * (1 - 0.7 * guide.lift), along = (this.F.x * this.vel.x + this.F.z * this.vel.z) / speed / m, pull = lerp(1.8, 4.8, this.mode.guide) * (1 - smoothstep(0.68, 1, speed / H.top));
+    if (keep > 0 && along < pull) { const f = Math.min(pull - along, 16) * keep * m / speed; this.F.x += this.vel.x * f; this.F.z += this.vel.z * f; }
+    // Out of it: a good long slide ends with a shove down the road.
+    if (b > 0.3) this.wound = Math.min(1, this.wound + STEP / 1.8); else if (b < 0.2 && this.wound > 0) { const f = lerp(4, 6.5, this.mode.guide) * this.wound * pw * on * gas * (1 - smoothstep(0.8, 1.1, speed / H.top)) * m / speed; this.F.x += this.vel.x * f; this.F.z += this.vel.z * f; this.wound = Math.max(0, this.wound - STEP / 0.8); }
+    // Line: the slide follows the road. In Arcade that is all but automatic: the steering says how far to hang the tail out and which side
+    // of the road to use, and the edges are kept clear of. Elsewhere it only helps someone who is steering into the bend.
+    if ((this._kn = (this._kn || 0) + 1) % 6 === 1) { const q = this._kq || (this._kq = {}); this.land.road.sample(this.s + speed * 0.24, q); this.roadK = q.k; }
+    const k = this.roadK, turn = sat(push * Math.sign(k) * 1.6), auto = this.mode.guide; this.flow = Math.max(in_, (this.flow || 0) - STEP / 0.9);      // keeps its hold while the tail swings across from one side to the other
+    let a = speed * speed * k, will = this.flow * lerp(0.2, 1, turn);
+    if (auto && this.roadTh !== undefined) {
+      const ct = Math.cos(this.roadTh), st = Math.sin(this.roadTh), vl = this.vel.x * ct - this.vel.z * st, room = Math.max(0.5, (this.roadHw || 3.9) - 1.5), lat = this.lat || 0;
+      let to = push * 3.4; to = clamp(to, (-room - lat) * 1.8, (room - lat) * 1.8);                    // sideways across the road, m/s
+      a += clamp((to - vl) * 3.2, -15, 15); will = Math.max(this.flow, smoothstep(0.05, 0.2, Math.abs(k) * speed / 5) * lerp(0.3, 0.9, Math.max(turn, sat(Math.abs(push)))));
+      if (guide.brake > 0) { const f = guide.brake * 14 * pw * on * m / speed; this.F.x -= this.vel.x * f; this.F.z -= this.vel.z * f; }
+    }
+    const most = 15 + 13 * auto; a = clamp(a, -most, most); will *= Math.min(1, pw * lerp(1.6, 1, auto)) * on;
+    this.carve = clamp(this.carve + ((a - speed * path) * 11 - this.carve * (1 - will) * 7) * STEP, -most, most); const c = (this.carve * will * m) / speed; this.F.x += this.vel.z * c; this.F.z -= this.vel.x * c;
+  }
 
   _bodyTorque(a, b, c) {
     const X = this.X, Y = this.Y, Z = this.Z;
@@ -466,17 +504,19 @@ export class Car {
 
   _autobox(dt, wheelRpm, vF) {
     this.gearHold = Math.max(0, this.gearHold - dt); this.upHold = Math.max(0, (this.upHold || 0) - dt);
+    // In a power slide it settles on one gear and lets the engine sing, rather than shifting with every wag of the tail.
+    const sing = this.power * smoothstep(0.2, 0.4, Math.abs(this.beta)); if (sing < 0.1) this.gearHold = Math.min(this.gearHold, 0.2);
     if (!this.auto || this.shiftT > 0 || this.gearHold > 0) return;
     const sp = this.spec, top = sp.gears.length - 1;
     if (this.gear < 2) return;
     // Use road speed as well as wheel speed, so wheelspin alone does not hunt through the gears.
-    const roadRpm = (Math.abs(vF) / sp.wheelR) * sp.gears[this.gear] * sp.final * RPM;
+    const roadRpm = (lerp(Math.abs(vF), this.speed, 0.45 * sing) / sp.wheelR) * sp.gears[this.gear] * sp.final * RPM;
     const mix = lerp(roadRpm, wheelRpm, 0.45);
-    if (this.rpm > sp.shiftUp && mix > sp.shiftUp * 0.72 && this.gear < top && this.input.throttle > 0.1 && this.grounded > 1) this.shift(1);
+    if (this.rpm > sp.shiftUp && mix > sp.shiftUp * (0.72 + 0.33 * sing) && this.gear < top && this.input.throttle > 0.1 && this.grounded > 1) { this.shift(1); this.gearHold += 1.3 * sing; }
     else if (this.gear > 2) {
       const lower = roadRpm * (sp.gears[this.gear - 1] / sp.gears[this.gear]);
       const want = this.input.brake > 0.1 ? sp.shiftDown * 1.05 : this.input.throttle > 0.3 ? sp.shiftDown : sp.shiftDown * 0.7;
-      if (lower < want && (this.upHold <= 0 || this.input.brake > 0.1)) this.shift(-1);
+      if (lower < want * (1 + 0.22 * sing) && (this.upHold <= 0 || this.input.brake > 0.1)) { this.shift(-1); this.gearHold += 1.3 * sing; }
     }
   }
 

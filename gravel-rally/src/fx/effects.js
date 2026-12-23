@@ -4,12 +4,13 @@ import { U, LAMPS, NOISE } from '../render/shared.js';
 import { Particles, KIND } from './particles.js';
 import { GroundSim } from './ground-sim.js';
 import { Sheets } from './sheets.js';
+import { Spray, FROM } from './spray.js';
 import { Lens } from './lens.js';
 import { clamp, lerp, sat, smoothstep, damp } from '../core/util.js';
 
 const R = Math.random, rr = (a, b) => a + (b - a) * Math.random();
-const DUST = [0.50, 0.40, 0.29], MUDC = [0.20, 0.138, 0.085], WATER = [0.62, 0.55, 0.45], STONE = [0.36, 0.32, 0.28], MIST = [0.72, 0.68, 0.61];
-const SNOW = [0.80, 0.85, 0.92], SLUSH = [0.60, 0.65, 0.70], MUDW = [0.27, 0.18, 0.105], MUDS = [0.17, 0.112, 0.066];
+const DUST = [0.50, 0.40, 0.29], MUDC = [0.20, 0.138, 0.085], WATER = [0.63, 0.595, 0.53], STONE = [0.36, 0.32, 0.28], MIST = [0.72, 0.68, 0.61];
+const SNOW = [0.80, 0.85, 0.92], SLUSH = [0.60, 0.65, 0.70], MUDW = [0.27, 0.18, 0.105], MILKY = [0.60, 0.48, 0.345], MUDS = [0.17, 0.112, 0.066];
 // What the ground is made of changes along the way, so the colours above are the ones in use right now.
 const HOME = { DUST: [...DUST], MUDC: [...MUDC], WATER: [...WATER], STONE: [...STONE], MUDW: [...MUDW], MUDS: [...MUDS] }, RED = { DUST: [0.62, 0.36, 0.20], MUDC: [0.40, 0.19, 0.09], WATER: [0.60, 0.44, 0.32], STONE: [0.42, 0.25, 0.16], MUDW: [0.36, 0.19, 0.10], MUDS: [0.28, 0.13, 0.065] };
 const SANDC = [0.56, 0.31, 0.165];
@@ -17,12 +18,12 @@ const mixc = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 export class Effects {
-  constructor(renderer, pipe, land, scene, quality) {
+  constructor(renderer, pipe, land, scene, quality, drops) {
     this.r = renderer; this.pipe = pipe; this.land = land; this.p = new Particles(pipe); this.level = { dust: 0, stones: 0, mud: 0, splash: 0, water: 0, snow: 0, burst: 0 }; this.E = 1; this.blots = []; this.soil = [0, 1, 2, 3].map(() => ({ q: 0, col: MUDS })); this.mudCol = MUDS;
-    this.acc = [0, 1, 2, 3].map(() => ({ d: 0, s: 0, m: 0, w: 0, g: 0, wet: false, px: 0, pz: 0, on: false, ring: 0 })); this.ringI = 0; this.blobT = 0; this.blobI = 0; this.wetTyre = 0;
+    this.acc = [0, 1, 2, 3].map(() => ({ d: 0, s: 0, m: 0, w: 0, g: 0, wet: false, px: 0, pz: 0, on: false, ring: 0, hit: 0, u: 0, lx: 0, lz: 0, sp: [0, 0, 0, 0] })); this.ringI = 0; this.blobT = 0; this.blobI = 0; this.wetTyre = 0;
     this.blobs = pipe.mHalf.uniforms.uDust.value; this.amount = 1;
     this.sim = new GroundSim(renderer, scene, quality);
-    this.sheets = new Sheets(pipe, this.p.scene); this.lens = new Lens(renderer, this.sim.cam);
+    this.sheets = new Sheets(pipe, this.p.scene); this.spray = new Spray(pipe, this.p.scene, drops); this.lens = new Lens(renderer, this.sim.cam);
     this._rain(pipe); this._snowfall(pipe); this._veil(pipe); this.look({ snowHere: 0, P: [1, 0, 0, 0] });
   }
   /** Colours of what flies, by place and by how much snow lies here. w: Weather. */
@@ -75,30 +76,34 @@ void main(){
     this.veil = new THREE.Mesh(g, m); this.veil.frustumCulled = false; this.veil.layers.enableAll(); this.veil.renderOrder = -5; this.veil.visible = false; this.p.scene.add(this.veil);
   }
 
-  reset() { this.p.clear(); this.sheets.clear(); this.sim.reset(); this.lens.clear(); for (const b of this.blobs) b.w = 0; }
+  reset() { this.p.clear(); this.sheets.clear(); this.spray.clear(); this.falls = []; this.sim.reset(); this.lens.clear(); for (const b of this.blobs) b.w = 0; }
 
   /** Called once per drawn frame. */
   update(dt, car, model, camera, origin, shadows) {
     const P = this.p, wh = car.wheels, sp = car.speed, vx = car.vel.x, vz = car.vel.z, ox = origin.x, oz = origin.z, L = this.level, wet = U.uWet.value, rain = U.uRain.value, fall = U.uFall.value, E = this.E, Es = Math.sqrt(E), snowy = this.snow > 0.5, sandy = this.des > 0.5; dt = Math.min(dt, 0.05);
-    if (this.ox !== ox || this.oz !== oz) { P.clear(); for (const b of this.blobs) b.w = 0; this.ox = ox; this.oz = oz; }
-    let dust = 0, stones = 0, mud = 0, water = 0, burst = 0, powder = 0, murk = 0; const X = car.X, Z = car.Z;
+    if (this.ox !== ox || this.oz !== oz) { P.clear(); this.spray.clear(); for (const b of this.blobs) b.w = 0; this.ox = ox; this.oz = oz; }
+    this.vx = vx; this.vz = vz; let dust = 0, stones = 0, mud = 0, water = 0, burst = 0, powder = 0, murk = 0; const X = car.X, Z = car.Z;
     for (const w of wh) {
       const a = this.acc[w.i], so = w.i, si = w.i + 4, cutting = w.fresh * sp, so_ = this.soil[w.i]; so_.q = 0; if (!w.contact) { a.on = false; a.wet = false; a.air = true; this.sheets.stop(so); this.sheets.stop(si); continue; }
-      const x = w.px - ox, y = w.py, z = w.pz - oz, inW = w.depth > 0.012, slip = w.slip, rear = w.front ? 0.45 : 1, damp_ = sat(Math.max(wet, w.surf === 'mud' ? w.mud : 0, this.wetTyre * 0.7)), cs = Math.cos(w.steer), sn = Math.sin(w.steer);
+      const x = w.px - ox, y = w.py, z = w.pz - oz, inW = w.depth > 0.012, top = inW ? Math.max(y, w.wl || y) : y, slip = w.slip, rear = w.front ? 0.45 : 1, damp_ = sat(Math.max(wet, w.surf === 'mud' ? w.mud : 0, this.wetTyre * 0.7)), cs = Math.cos(w.steer), sn = Math.sin(w.steer);
       const fx = Z.x * cs + X.x * sn, fz = Z.z * cs + X.z * sn, thr = clamp(w.slipX, -14, 14), side = w.side, lx = X.x, lz = X.z; // wheel forward, left
       // What leaves the tyre heads backwards when it spins, forwards when it locks, sideways when it slides.
       const tx = -fx * thr * 0.42 + lx * w.slipY * 0.42 + vx * 0.24, tz = -fz * thr * 0.42 + lz * w.slipY * 0.42 + vz * 0.24, act = sat((slip - 0.8) / 7), roll = sat(sp / 26);
       // Coming down hard throws up a ring of whatever is underneath.
       // A sheet either side: from water by how deep and fast, from mud and snow by how much is being cut.
       const wk = inW && sp > 2.5 ? sat(sp / 17) * sat(w.depth * 16 + 0.25) : 0, mk = !inW && !snowy && w.surf === 'mud' && sp > 6 ? sat((w.sink - 0.018) * 13) * sat(sp / 17) * sat(act * 1.2 + cutting * 0.5 - 0.15) * 0.6 * E : 0, sk = !inW && (w.surf === 'deep' || w.surf === 'sand') && sp > 4 ? sat(w.sink * (w.surf === 'sand' ? 7 : 5)) * sat(sp / 15) * 0.9 * Es : 0, kk = Math.max(wk, mk, sk) * (rear < 1 ? 1 : 0.72);
-      if (kk > 0.07) { const kind = wk ? 0 : mk ? 1 : 2, m0 = w.mud > 0.5 ? sat(w.mud * 1.2 - 0.4) : 0, col = kind === 2 ? (w.surf === 'sand' ? SANDC : SNOW) : kind ? MUDS : snowy ? mixc(SLUSH, MUDW, m0 * 0.6) : mixc(WATER, MUDW, m0 * 0.75), kd = kind === 0 && m0 > 0.75 ? 1 : kind === 2 && w.surf === 'sand' ? 3 : kind, hf = 0.11, sy = y + Math.max(0, w.depth), tl = 0.8 + 0.3 * Es, sl = clamp(w.slipY / 9, -0.6, 0.6) * side; this.sheets.lay(so, dt, x + lx * side * hf, sy, z + lz * side * hf, lx * side, lz * side, fx, fz, sp, Math.min(1.2, kk * (1 + sl)), tl, col, kd); this.sheets.lay(si, dt, x - lx * side * hf, sy, z - lz * side * hf, -lx * side, -lz * side, fx, fz, sp, Math.min(1.1, kk * 0.72 * (1 - sl)), tl, col, kd); } else { this.sheets.stop(so); this.sheets.stop(si); }
+      if (kk > 0.07) { const kind = wk ? 0 : mk ? 1 : 2, m0 = w.mud > 0.5 ? sat(w.mud * 1.2 - 0.4) : 0, col = kind === 2 ? (w.surf === 'sand' ? SANDC : SNOW) : kind ? MUDS : mixc(snowy ? SLUSH : WATER, MILKY, m0 * 0.85), kd = kind === 2 && w.surf === 'sand' ? 3 : kind, hf = 0.11, sy = top, tl = 0.8 + 0.3 * Es, sl = clamp(w.slipY / 9, -0.6, 0.6) * side; this.sheets.lay(so, dt, x + lx * side * hf, sy, z + lz * side * hf, lx * side, lz * side, fx, fz, sp, Math.min(1.2, kk * (1 + sl)), tl, col, kd); this.sheets.lay(si, dt, x - lx * side * hf, sy, z - lz * side * hf, -lx * side, -lz * side, fx, fz, sp, Math.min(1.1, kk * 0.72 * (1 - sl)), tl, col, kd); } else { this.sheets.stop(so); this.sheets.stop(si); }
       const slam = a.air && w.fz > w.ax.fz0 * 1.5 ? sat(w.fz / w.ax.fz0 / 5) : 0; a.air = false;
       if (inW) {
-        const k = sat(sp / 17) * sat(w.depth * 16 + 0.25), m = w.mud > 0.5 ? sat(w.mud * 1.2 - 0.4) : 0, col = snowy ? mixc(SLUSH, MUDW, m * 0.6) : mixc(WATER, MUDW, m * 0.72); water = Math.max(water, k); murk = Math.max(murk, m); this.wetTyre = 1; so_.q = m * k * 1.2 * Es; so_.col = MUDS;
-        if (!a.wet && sp > 3.5) { burst = Math.max(burst, k); this._splash(x, y + w.depth, z, fx, fz, lx * side, lz * side, sp, k, 1, col, m); }
-        a.w += dt * 120 * k * E * (w.front ? 1 : 0.7); while (a.w > 1) { a.w--; this._splash(x + rr(-0.15, 0.15), y + w.depth, z + rr(-0.15, 0.15), fx, fz, lx * side, lz * side, sp, k, 0, col, m); }
+        const k = sat(sp / 17) * sat(w.depth * 16 + 0.25), m = w.mud > 0.5 ? sat(w.mud * 1.2 - 0.4) : 0, col = mixc(snowy ? SLUSH : WATER, MILKY, m * 0.85); water = Math.max(water, k); murk = Math.max(murk, m); this.wetTyre = 1; so_.q = m * k * 1.2 * Es; so_.col = MUDS;
+        // Driving into it, or landing in it, lifts far more than ploughing on through.
+        const deep = sat((w.depth - 0.03) * 8), big = (0.66 + 0.5 * deep * sat(sp / 24)) * k * (0.75 + 0.25 * Es); if (!a.wet && sp > 3.5) a.hit = 1; if (slam > 0.12) a.hit = 1 + slam; a.hit *= Math.exp(-dt * 4.5); const pk = big * (1 + 0.55 * a.hit), q = Es * sat(k * 1.6);
+        this._shoot(a, 0, FROM.WING, 150 * q * (w.front ? 1 : 0.6), dt, x + lx * side * 0.1, top, z + lz * side * 0.1, lx * side, lz * side, fx, fz, sp, pk * (w.front ? 1 : 0.62), col); this._shoot(a, 1, FROM.WING, 60 * q * (w.front ? 1 : 0.6), dt, x - lx * side * 0.1, top, z - lz * side * 0.1, -lx * side, -lz * side, fx, fz, sp, pk * 0.6, col);
+        if (slam > 0.12 || (!a.wet && sp > 3.5)) for (let i = Math.round((5 + 26 * slam) * Es); i > 0; i--) this.spray.shoot(FROM.CROWN, x, top, z, 0, 0, 0.03, lx * side, lz * side, fx, fz, Math.max(sp, 24 * slam), Math.min(1.7, Math.max(k, slam) * (0.75 + 0.9 * slam)), a.u + i, col);
+        if (!a.wet && sp > 3.5) { burst = Math.max(burst, k); this._splash(x, top, z, fx, fz, lx * side, lz * side, sp, k, 1, col, m); }
+        a.w += dt * 62 * k * Es * (w.front ? 1 : 0.7); while (a.w > 1) { a.w--; this._splash(x + rr(-0.15, 0.15), top, z + rr(-0.15, 0.15), fx, fz, lx * side, lz * side, sp, k, 0, col, m); }
         // Nose down into deep water: a bow wave that comes back over the bonnet.
-        if (w.front && sp > 9 && w.depth > 0.05) { a.b = (a.b || 0) + dt * 60 * k * E * sat((sp - 9) / 12); while (a.b > 1) { a.b--; const q = rr(0.5, 1.3), c = rr(0.85, 1.1); P.emit(x + Z.x * q - lx * side * rr(-0.2, 0.9), y + 0.15, z + Z.z * q - lz * side * rr(-0.2, 0.9), vx * rr(0.78, 0.98) + rr(-1.2, 1.2), rr(2.2, 3.4 + sp * 0.10), vz * rr(0.78, 0.98) + rr(-1.2, 1.2), rr(0.5, 0.95), rr(0.10, 0.2), rr(0.5, 1.0), 0.6, 9.8, [col[0] * c, col[1] * c, col[2] * c], 0.6, KIND.WATER, -1e4, 0.03); } }
+        if (w.front && sp > 7 && w.depth > 0.045) { const n = car.spec.noseZ || 0.75; this._shoot(a, 2, FROM.NOSE, 52 * Es * sat((sp - 6) / 10) * (0.16 + 0.75 * deep + 0.9 * a.hit), dt, x + Z.x * n - lx * side * 0.68, top, z + Z.z * n - lz * side * 0.68, lx * side, lz * side, Z.x, Z.z, sp, Math.min(1.5, (0.35 + 0.5 * deep + 0.75 * a.hit) * k), col); }
         a.ring -= dt * (0.6 + sp * 0.35); if (a.ring <= 0 && sp > 0.4) { a.ring = 0.55; const r = U.uRings.value[this.ringI = (this.ringI + 1) % 10]; r.set(x, z, 0, sat(0.25 + sp / 14)); }
       } else if (w.surf === 'sand') {
         // Dry sand: a fan of grains with a long veil of dust behind it.
@@ -123,9 +128,10 @@ void main(){
         while (a.g > 1) { a.g--; const gr = R() < 0.6; P.emit(x + rr(-0.12, 0.12), y + 0.05, z + rr(-0.12, 0.12), tx * rr(0.5, 1.3) + rr(-1, 1), rr(1, 3.8) * (0.5 + act), tz * rr(0.5, 1.3) + rr(-1, 1), rr(0.6, 1.4), gr ? rr(0.02, 0.05) : rr(0.01, 0.03), 0.02, gr ? 1.2 : 0.3, 9.8, gr ? (sandy ? [0.42, 0.33, 0.17] : [0.16, 0.19, 0.05]) : MUDC, 1, gr ? KIND.LEAF : KIND.MUD, y + 0.01, 0); if (R() < 0.25) P.emit(x, y + 0.1, z, tx * 0.5, 0.8, tz * 0.5, 1.3, 0.2, 1.3, 2, 0, [0.34, 0.28, 0.19], 0.10 * (1 - wet), KIND.DUST, y); }
       }
       if (slam > 0.1 && !inW) for (let i = 0; i < 16 * slam * Es; i++) { const an = R() * 6.283, v = rr(1.5, 4.5) * (0.5 + slam), ca = Math.cos(an), sa = Math.sin(an); if (snowy || damp_ < 0.5) P.emit(x, y + 0.1, z, ca * v + vx * 0.4, rr(0.4, 1.6), sa * v + vz * 0.4, rr(0.9, 2.2), 0.25, rr(1.2, 2.4), 2.2, 0.1, this.cDust, 0.3, KIND.DUST, y); if (damp_ > 0.3 || snowy) P.emit(x, y + 0.08, z, ca * v * 1.3 + vx * 0.5, rr(1.5, 4.5), sa * v * 1.3 + vz * 0.5, rr(0.6, 1.2), 0.03 + 0.05 * R() ** 3, 0.03, 0.3, 9.8, snowy ? SNOW : MUDC, 1, KIND.MUD, y + 0.01, 0.01); }
-      a.wet = inW;
+      const tw = inW ? 0 : Math.max(this.wetTyre * 0.9, Math.min(1, wet) * 0.42 * (snowy || sandy ? 0 : 1)) * sat((sp - 6) / 16); if (tw > 0.04) this._shoot(a, 3, FROM.TREAD, 46 * tw * Es, dt, x, y + 0.02, z, lx, lz, fx, fz, sp, 0.5 + 0.5 * tw, snowy ? SLUSH : WATER);
+      a.wet = inW; a.u += Math.hypot(x - a.lx, z - a.lz); a.lx = x; a.lz = z;
     }
-    this.wetTyre = Math.max(0, this.wetTyre - dt * 0.4);
+    this.wetTyre = Math.max(0, this.wetTyre - dt * 0.4); this._rainBack(dt, car, water, ox, oz);
     const sm = damp(14, dt); L.dust += (dust - L.dust) * sm; L.stones += (stones - L.stones) * sm; L.mud += (mud - L.mud) * sm; L.snow += (powder - L.snow) * sm; L.water += (water - L.water) * damp(10, dt); L.burst = burst; this.murk = murk;
     // --- the car gets filthy, and clean water rinses it
     const S = model.S, rinse = water * (1 - 0.85 * murk); S.uDust.value = clamp(S.uDust.value + dt * ((snowy ? powder * 0.05 * Math.max(0, 1 - S.uDust.value / 0.5) : dust * 0.020 * (1 - S.uDust.value)) - water * 0.35 - Math.min(rain, 1.5) * 0.05), 0, 0.92); S.uDirt.value = clamp(S.uDirt.value + dt * ((mud * 0.05 + water * murk * 0.10) * Es * (1 - S.uDirt.value) + (water > 0.1 ? 0.03 : 0) - rinse * S.uDirt.value * 0.16) + burst * murk * 0.05 * Es * (1 - S.uDirt.value), 0, 0.97);
@@ -133,7 +139,7 @@ void main(){
     for (const r of U.uRings.value) if (r.w > 0) { r.z += dt; if (r.z > 3) r.w = 0; }
     // --- haze hanging in the air, seen by the light shafts
     this.blobT += dt; if (this.blobT > 0.16) { this.blobT = 0; const b = this.blobs[this.blobI = (this.blobI + 1) % 8]; const w = wh[2]; b.set(w.px - ox - Z.x, w.py + 0.7, w.pz - oz - Z.z, clamp(dust * 0.85 + water * 0.18, 0, 1.2) * 0.13 * Math.min(1.5, Es)); } for (const b of this.blobs) { b.w *= Math.exp(-dt * 0.9); b.y += dt * 0.15; }
-    this.sim.update(dt, car, ox, oz, this.blots, this.wetTyre); this.sheets.update(dt, camera, shadows); this._lens(dt, camera, water, burst, wet, sp, mud, powder);
+    this.sim.update(dt, car, ox, oz, this.blots, this.wetTyre); this.sheets.update(dt, camera, shadows); this.spray.u.uTall.value = 0.80 + 0.30 * Es; this.spray.update(dt, camera, shadows); this._lens(dt, camera, water, burst, wet, sp, mud, powder);
     this.rain.geometry.instanceCount = Math.floor(this.rainN * sat(rain / 1.75)); this.flakes.geometry.instanceCount = Math.floor(this.flakeN * sat(fall / 2)); this._patter(dt, camera, rain, car.s); this.veil.visible = this.far !== false && rain + fall > 0.02;
     for (const [mesh, m, on, bx, by] of [[this.rain, this.rm, rain > 0.01, 40, 18], [this.flakes, this.fm, fall > 0.01, 46, 20]]) { mesh.visible = on; if (on) { m.uniforms.uOff.value.set((camera.position.x + ox) % bx, camera.position.y % by, (camera.position.z + oz) % bx); m.uniforms.uVel.value.set(vx, car.vel.y, vz); } }
     P.update(dt, camera, shadows);
@@ -151,24 +157,34 @@ void main(){
     this.p.emit(x + rr(-0.1, 0.1), y + 0.06, z + rr(-0.1, 0.1), tx * rr(0.7, 1.6) + rr(-0.9, 0.9) + sx * o, u, tz * rr(0.7, 1.6) + rr(-0.9, 0.9) + sz * o, clod ? rr(0.9, 1.6) : rr(0.6, 1.3), 0.009 + 0.042 * big, 0.009 + 0.034 * big, 0.25, 9.8, [MUDC[0] * c, MUDC[1] * c, MUDC[2] * c], 1, KIND.MUD, y + 0.01, clod ? 0.012 : 0.034);
   }
 
+  /** Rows of drops leaving one place on the car at so many a second, spread evenly over the frame and the way it has come. */
+  _shoot(a, slot, from, rate, dt, x, y, z, ox, oz, fx, fz, sp, k, col) {
+    a.sp[slot] = Math.min(8, a.sp[slot] + rate * dt); const n = Math.floor(a.sp[slot]); if (n < 1) return; a.sp[slot] -= n; const dx = this.vx * dt, dz = this.vz * dt;
+    for (let i = 0; i < n; i++) { const f = i / n; this.spray.shoot(from, x - dx * f, y, z - dz * f, dx / n, dz / n, dt / n, ox, oz, fx, fz, sp, k * rr(0.88, 1.12), a.u - Math.hypot(dx, dz) * f, col, dt * f); }
+  }
+
+  /** What goes up comes down: a moment later the pool either side of the car is pelted with its own water. */
+  _rainBack(dt, car, water, ox, oz) {
+    const Q = this.falls || (this.falls = []), uR = this.sim.uR.value; this.fallT = (this.fallT || 0) + dt; if (water > 0.25 && this.fallT > 0.16) { this.fallT = 0; const v = Math.min(car.speed, 32); for (const s of [-1, 1]) { const o = s * (1.6 + v * 0.085), f = v * 0.24; Q.push({ x: car.pos.x + car.X.x * o + car.Z.x * f, z: car.pos.z + car.X.z * o + car.Z.z * f, r: 1.5 + v * 0.06, k: water, t: -0.42 - v * 0.008 }); } }
+    let n = 0; for (let i = Q.length - 1; i >= 0; i--) { const q = Q[i]; q.t += dt; if (q.t > 0.75) { Q.splice(i, 1); continue; } if (q.t > 0 && n < 6) uR[n++].set(q.x - ox, q.z - oz, q.r, q.k * Math.sin(Math.PI * q.t / 0.75) * Math.min(1.6, 0.6 + 0.5 * this.E)); } while (n < 6) uR[n++].w = 0;
+  }
+
+  /** The white heart of a splash and the mist it leaves hanging; the drops themselves are in spray.js. */
   _splash(x, y, z, fx, fz, sx, sz, sp, k, burst, base = WATER, mud = 0) {
-    const P = this.p, E = this.E, Es = Math.sqrt(E), n = burst ? Math.round(28 * E) : 1, v = Math.min(sp, 32), tall = 0.82 + 0.28 * Es;
+    const P = this.p, E = this.E, Es = Math.sqrt(E), n = burst ? Math.round(16 * Es) : 1, v = Math.min(sp, 32), tall = 0.82 + 0.28 * Es, foam = mixc(base, [0.74, 0.74, 0.73], 0.45 * (1 - mud * 0.8));
     for (let i = 0; i < n; i++) {
-      const out = rr(0.5, 1) * v * (burst ? 0.36 : 0.29) * (R() < 0.82 ? 1 : -0.45), up = rr(0.35, 1) * (1.5 + v * (burst ? 0.25 : 0.185)) * (0.5 + 0.6 * k) * tall, fw = v * rr(0.15, 0.62), c = rr(0.85, 1.1), col = [base[0] * c, base[1] * c, base[2] * c];
+      const out = rr(0.4, 1) * v * (burst ? 0.36 : 0.29) * (R() < 0.82 ? 1 : -0.45), up = rr(0.35, 1) * (1.5 + v * (burst ? 0.25 : 0.185)) * (0.5 + 0.6 * k) * tall, fw = v * rr(0.2, 0.62), c = rr(0.9, 1.08), col = [foam[0] * c, foam[1] * c, foam[2] * c];
       const px = x + sx * rr(0, 0.25), pz = z + sz * rr(0, 0.25), qx = sx * out + fx * fw + rr(-0.6, 0.6), qz = sz * out + fz * fw + rr(-0.6, 0.6);
-      P.emit(px, y, pz, qx, up, qz, rr(0.45, 0.95) * tall, rr(0.10, 0.2), rr(0.45, 0.95) * (0.6 + 0.6 * k) * tall, 0.7, 9.8, col, 0.78, KIND.WATER, -1e4, 0.035);
-      // Every so often a whole sheet of water stands up and unrolls.
-      if (v > 9 && R() < 0.07) P.emit(px, y + 0.05, pz, sx * Math.abs(out) * 0.9 + fx * fw, up * 0.92, sz * Math.abs(out) * 0.9 + fz * fw, rr(0.5, 0.85) * tall, rr(0.25, 0.4), rr(1.1, 1.9) * (0.5 + 0.5 * k) * tall, 0.8, 9.0, col, 0.42, KIND.WATER, -1e4, 0.02);
-      if (R() < 0.75) for (let j = 0; j < 2; j++) P.emit(px, y, pz, qx * rr(0.7, 1.5), up * rr(0.7, 1.5), qz * rr(0.7, 1.5), rr(0.6, 1.3), rr(0.008, 0.022), 0.012, 0.2, 9.8, col, 0.9, KIND.WATER, y, 0.06);
-      if (mud > 0.3 && R() < 0.7 * mud) P.emit(px, y, pz, qx * rr(0.6, 1.3), up * rr(0.6, 1.25), qz * rr(0.6, 1.3), rr(0.7, 1.4), 0.015 + 0.05 * R() ** 3, 0.03, 0.2, 9.8, [MUDC[0] * c, MUDC[1] * c, MUDC[2] * c], 1, KIND.MUD, y + 0.01, 0.015);
-      if (R() < 0.42) P.emit(px, y + 0.15, pz, qx * 0.55, up * 0.5, qz * 0.55, rr(0.6, 1.4), 0.22, rr(0.9, 2.0) * (0.6 + 0.5 * k) * tall, 2.1, 1.2, mixc(MIST, base, 0.35 + 0.4 * mud), 0.20 * k + 0.06, KIND.MIST, y);
-      if (burst && i % 4 === 0 && this.blots.length < 24) { const t = up / 9.8 * rr(0.8, 1.9); this.blots.push([x + qx * t, z + qz * t, rr(0.05, 0.22), rr(0.3, 0.8) * k]); }   // where it lands, the road goes dark
+      P.emit(px, y + 0.05, pz, qx, up * 0.9, qz, rr(0.35, 0.7) * tall, rr(0.10, 0.18), rr(0.55, 1.05) * (0.6 + 0.6 * k) * tall, 1.0, 8.5, col, (0.22 + 0.16 * k) * (1 - 0.45 * mud), KIND.MIST, y);
+      if (mud > 0.3 && R() < 0.8 * mud) P.emit(px, y, pz, qx * rr(0.6, 1.3), up * rr(0.6, 1.25), qz * rr(0.6, 1.3), rr(0.7, 1.4), 0.015 + 0.05 * R() ** 3, 0.03, 0.2, 9.8, [MUDC[0] * c, MUDC[1] * c, MUDC[2] * c], 1, KIND.MUD, y + 0.01, 0.015);
+      if (R() < 0.55) P.emit(px, y + 0.2, pz, qx * 0.55, up * 0.55, qz * 0.55, rr(1.1, 2.6), 0.25, rr(1.3, 2.8) * (0.6 + 0.5 * k) * tall, 2.1, 0.7, mixc(MIST, base, 0.25 + 0.3 * mud), (0.13 * k + 0.05) * (1 - 0.4 * mud), KIND.MIST, y);
+      if (burst && i % 3 === 0 && this.blots.length < 24) { const t = up / 9.8 * rr(0.8, 1.9); this.blots.push([x + qx * t, z + qz * t, rr(0.05, 0.22), rr(0.3, 0.8) * k]); }   // where it lands, the road goes dark
     }
   }
 
   _lens(dt, camera, water, burst, wet, sp, mud, powder) {
     const L = this.lens, d = Math.hypot(camera.position.x - U.uCarPos.value.x, camera.position.z - U.uCarPos.value.z), near = sat(1.4 - d / 9), E = this.E, Es = Math.sqrt(E), murk = this.murk || 0, rain = U.uRain.value, fall = U.uFall.value, hot = this.hot || 0, rate = (k) => { const n = dt * k; return Math.floor(n) + (R() < n % 1 ? 1 : 0); };
-    if (burst > 0.4 && near > 0) { L.wash(near * burst * 0.8 * Math.min(1.4, E), murk * 0.45); for (let i = 0; i < 12 * Es * burst; i++) L.drop(R(), R(), rr(0.008, 0.032), rr(0.4, 0.9)); for (let i = 0; i < Math.round((murk * 3.5 + 0.6) * E * burst * near); i++) L.splat(0.8 + 0.5 * burst); }
+    if (burst > 0.4 && near > 0) { L.wash(near * burst * (0.8 - 0.35 * murk) * Math.min(1.4, E), murk * 0.15); for (let i = 0; i < 12 * Es * burst; i++) L.drop(R(), R(), rr(0.008, 0.032), rr(0.4, 0.9)); for (let i = 0; i < Math.round((murk * 3.5 + 0.6) * E * burst * near); i++) L.splat(0.8 + 0.5 * burst); }
     for (let i = rate(water * 26 * near * Es + rain * 14 + fall * 3.4); i > 0; i--) L.drop(R(), R(), rr(0.004, 0.015) * (1 + water), rr(0.35, 0.8));
     for (let i = rate(near * E * (sat(mud * 1.3 - 0.25) * 3.2 + water * murk * 3.6)); i > 0; i--) L.splat(R() < 0.15 ? 1.25 : 0.62); for (let i = rate(powder * near * 0.7 * E); i > 0; i--) L.splat(0.5);
     // A camera down at the roadside takes it full in the face.

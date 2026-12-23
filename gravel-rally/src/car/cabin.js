@@ -57,7 +57,7 @@ const UP = V(0, 1, 0);
 export class Cabin {
   /** m: the CarModel this belongs to. parts: {name: geometry}. lite: draw it, but keep it cheap. */
   constructor(m, parts, lite) {
-    const { bx, tube } = m.constructor, M = m.m, S = m.S, w = m.spec.id === 'wrc', k = w ? 0.04 : 0, add = (g, mat, p, shadow = false) => { const o = m._add(g, mat, p); o.castShadow = shadow; return o; }; this.m = m; this.t = 0;
+    const { bx, tube } = m.constructor, M = m.m, S = m.S, w = m.spec.id === 'wrc', k = w ? 0.04 : 0, add = (g, mat, p, shadow = false) => { const o = m._add(g, mat, p); o.castShadow = shadow; if (!p) this.fit.push(o); return o; }; this.m = m; this.t = 0; this.fit = [];
     // Roll cage, dash, floor
     const c = [], hx = 0.545 + k * 1.2, fy = 0.46, top = 1.325 + k, zb = -0.42;
     for (const s of [1, -1]) c.push(tube([[s * (hx + 0.08), fy, 0.62], [s * (hx + 0.06), 0.93, 0.56], [s * (hx - 0.09), top - 0.03, 0.02], [s * (hx - 0.08), top, zb]], 0.019), tube([[s * (hx - 0.09), top - 0.02, zb], [s * (hx + 0.02), 0.95, -1.08], [s * (hx + 0.02), fy + 0.15, -1.3]], 0.018), tube([[s * (hx + 0.07), 0.80, 0.52], [s * (hx + 0.07), 0.56, -0.40]], 0.016), tube([[s * (hx + 0.07), 0.56, 0.54], [s * (hx + 0.07), 0.80, -0.40]], 0.016));
@@ -69,7 +69,7 @@ export class Cabin {
     // Gear lever and handbrake between the seats
     this.lever = new THREE.Group(); this.lever.position.set(0.03, 0.48, w ? 0.20 : 0.10); m.body.add(this.lever); this.levH = w ? 0.40 : 0.26; add(mergeGeometries([new THREE.CylinderGeometry(0.007, 0.010, this.levH, 8).translate(0, this.levH / 2, 0), new THREE.SphereGeometry(0.024, 12, 10).translate(0, this.levH, 0)]), M.steel, this.lever);
     this.brake = new THREE.Group(); this.brake.position.set(-0.02, 0.48, w ? 0.08 : -0.06); m.body.add(this.brake); add(mergeGeometries([new THREE.CylinderGeometry(0.009, 0.011, 0.30, 8).translate(0, 0.15, 0), new THREE.CylinderGeometry(0.015, 0.015, 0.10, 10).translate(0, 0.30, 0)]), M.red, this.brake);
-    this.people = [1, -1].map((s) => this._person(s, parts, LOOK[w ? 'wrc' : 'mk2'][s > 0 ? 0 : 1], add, tube, bx, lite));
+    this.fit.push(this.lever, this.brake); this.people = [1, -1].map((s) => this._person(s, parts, LOOK[w ? 'wrc' : 'mk2'][s > 0 ? 0 : 1], add, tube, bx, lite));
   }
 
   _dash(add, bx, w, y, z, lite) {
@@ -90,7 +90,7 @@ export class Cabin {
     // Intercom lead from the helmet to the cage
     if (!lite) add(tube([[s * -0.11, -0.05, -0.02], [s * -0.17, -0.14, -0.08], [s * -0.16, -0.10, -0.18]], 0.0035), black, head);
     const arms = [1, -1].map((t) => { const a = { t, S: V(t * 0.172, 0.395, -0.048), T: V(), e: V(), up: new THREE.Group(), fore: new THREE.Group(), hand: new THREE.Group() }; g.add(a.up, a.fore, a.hand); add(P.upper, sleeve, a.up, !lite); add(P.fore, sleeve, a.fore); add(t > 0 ? P.glove : P.gloveR, black, a.hand); return a; });
-    const o = { s, g, head, arms, r: V(), v: V(), look: 0, down: 0, nod: 0, next: 1, side: 1 };
+    const o = { s, g, seat, head, arms, r: V(), v: V(), look: 0, down: 0, nod: 0, next: 1, side: 1 };
     if (s > 0) {
       this.rim = new THREE.Group(); this.rim.position.set(0, 0.245, 0.40); this.rim.rotation.x = 0.35; g.add(this.rim); this.turn = new THREE.Group(); this.rim.add(this.turn);
       add(new THREE.TorusGeometry(0.165, 0.0145, lite ? 6 : 10, lite ? 22 : 40), M.suede, this.turn); const sp = [0, 2.2, -2.2].map((a) => bx(0.030, 0.135, 0.005, 0, -0.085, 0, 0.002).rotateZ(a)); add(mergeGeometries([...sp, new THREE.CylinderGeometry(0.036, 0.040, 0.03, 16).rotateX(Math.PI / 2)]), M.steel, this.turn); add(bx(0.018, 0.012, 0.022, 0, 0.166, 0, 0.003), M.yellow, this.turn); add(new THREE.CylinderGeometry(0.018, 0.018, 0.22, 10).rotateX(Math.PI / 2).translate(0, 0, 0.12), M.dark, this.rim);
@@ -99,6 +99,9 @@ export class Cabin {
       add(new THREE.PlaneGeometry(0.21, 0.15).rotateX(-Math.PI / 2).rotateY(Math.PI), page, this.book).position.y = 0.006; add(bx(0.225, 0.008, 0.165, 0, 0, 0, 0.002), M.dark, this.book); this.page = new THREE.Group(); this.page.position.set(0, 0.008, 0.075); this.book.add(this.page); add(new THREE.PlaneGeometry(0.21, 0.15).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0, -0.075), page, this.page); this.page.visible = false; this.flip = 9;
     } return o;
   }
+
+  /** Looking out through the driver's eyes: the detailed cockpit takes the place of all this, except for the co-driver. */
+  hide(on) { for (const o of this.fit) o.visible = !on; const d = this.people[0]; d.g.visible = d.seat.visible = !on; }
 
   /** Once a frame. ax: the lean the body already has (model.update). */
   update(car, dt, ax, night) {

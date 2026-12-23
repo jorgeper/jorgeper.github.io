@@ -48,7 +48,7 @@ export class Tape {
     { const h = 1 / HZ, k2 = k * k, k3 = k2 * k, u = (p, v) => (2 * k3 - 3 * k2 + 1) * a[p] + (k3 - 2 * k2 + k) * h * a[v] + (3 * k2 - 2 * k3) * b[p] + (k3 - k2) * h * b[v]; if (jump) { c.pos.x = a[0] + this.base.x; c.pos.y = a[1]; c.pos.z = a[2] + this.base.z; } else { c.pos.x = u(0, 7) + this.base.x; c.pos.y = u(1, 8); c.pos.z = u(2, 9) + this.base.z; } } const s = a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6] < 0 ? -1 : 1; let q = [3, 4, 5, 6].map((j) => a[j] + (b[j] * s - a[j]) * k); const m = Math.hypot(...q); c.q.x = q[0] / m; c.q.y = q[1] / m; c.q.z = q[2] / m; c.q.w = q[3] / m;
     c.vel.x = l(7); c.vel.y = l(8); c.vel.z = l(9); c.w.x = l(10); c.w.y = l(11); c.w.z = l(12); IN.forEach((n, j) => { c.input[n] = l(I_IN + j); }); SC.forEach((n, j) => { c[n] = STEPPED.has(n) ? a[I_SC + j] : l(I_SC + j); }); c._axes(); c._save();
     const L = this.wx.tape || (this.wx.tape = {}); LIVE.forEach((n, j) => { L[n] = l(I_LV + j); }); L.gust = l(I_G);
-    c.wheels.forEach((w, j) => { const o = I_W + j * NW; WH.forEach((n, h) => { w[n] = l(o + h); }); const p = o + WH.length; w.contact = a[p] > 0.5; w.surf = SURFS[a[p + 1]]; w.px = c.pos.x + l(p + 2); w.py = c.pos.y + l(p + 3); w.pz = c.pos.z + l(p + 4); w.cPrev = w.c; });
+    c.wheels.forEach((w, j) => { const o = I_W + j * NW; WH.forEach((n, h) => { w[n] = l(o + h); }); const p = o + WH.length; w.contact = a[p] > 0.5; w.surf = SURFS[a[p + 1]]; w.px = c.pos.x + l(p + 2); w.py = c.pos.y + l(p + 3); w.wl = w.py + w.depth + w.sink; w.pz = c.pos.z + l(p + 4); w.cPrev = w.c; });
   }
 
   /** Let everything noted between t0 and t1 happen again. */

@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, noise1, rng, sat, smoothstep, wrapPi } from '../core/util.js';
 
-export const CAMS = { tv: 'TV cameras', heli: 'Helicopter', track: 'Trackside', front: 'Ahead of the car', onboard: 'On board', chase: 'Chase' };
-const NAMES = { track: 'Trackside', low: 'Road level', far: 'Long lens', crane: 'Crane', heli: 'Helicopter', high: 'Helicopter', swoop: 'Helicopter', front: 'Ahead of the car', side: 'Alongside', wheel: 'On board', bonnet: 'On board', tail: 'On board', chase: 'Chase', orbit: 'Close-up', water: 'Road level' };
-const ON = new Set(['wheel', 'bonnet', 'tail', 'chase']), WETS = new Set(['wheel', 'chase', 'front', 'water', 'low', 'bonnet']);
+export const CAMS = { tv: 'TV cameras', heli: 'Helicopter', track: 'Trackside', front: 'Ahead of the car', onboard: 'On board', cockpit: 'In the cockpit', chase: 'Chase' };
+const NAMES = { track: 'Trackside', low: 'Road level', far: 'Long lens', crane: 'Crane', heli: 'Helicopter', high: 'Helicopter', swoop: 'Helicopter', front: 'Ahead of the car', side: 'Alongside', wheel: 'On board', bonnet: 'On board', tail: 'On board', chase: 'Chase', seat: 'In the cockpit', orbit: 'Close-up', water: 'Road level' };
+const ON = new Set(['wheel', 'bonnet', 'tail', 'chase', 'seat']), WETS = new Set(['wheel', 'chase', 'front', 'water', 'low', 'bonnet']);
 // How slow each kind of moment runs, and from when to when around it, in seconds.
 const SLOW = { jump: [0.26, 0.5, 0.45], crash: [0.17, 0.12, 1.15], splash: [0.2, 0.14, 0.7], slide: [0.42, 0.5, 0.8] };
 
@@ -23,12 +23,13 @@ export class Director {
     const shots = this.shots = []; let t = T.start, a = '', b = ''; const add = (type, t1, star) => { shots.push({ type, t0: t, t1: Math.min(t1, end), star, seed: 1 + Math.floor(R() * 1e6) }); b = a; a = type; t = t1; };
     while (t < end - 0.05) {
       const cut = cuts.find((c) => c > t + 0.02) ?? 1e9;
-      if (mode === 'chase') { add('chase', Math.min(1e9, cut)); continue; } if (mode === 'heli') { add(R() < 0.72 ? 'heli' : 'high', Math.min(t + 9 + 6 * R(), cut)); continue; } if (mode === 'front') { add('front', Math.min(t + 12, cut)); continue; } if (mode === 'onboard') { add(['wheel', 'bonnet', 'tail'].filter((k) => k !== a)[Math.floor(R() * 2)], Math.min(t + 6 + 3 * R(), cut)); continue; } if (mode === 'track') { add(R() < 0.7 ? 'track' : 'low', Math.min(t + 3.6 + 2 * R(), cut)); continue; }
+      if (mode === 'chase' || mode === 'cockpit') { add(mode === 'chase' ? 'chase' : 'seat', Math.min(1e9, cut)); continue; } if (mode === 'heli') { add(R() < 0.72 ? 'heli' : 'high', Math.min(t + 9 + 6 * R(), cut)); continue; } if (mode === 'front') { add('front', Math.min(t + 12, cut)); continue; } if (mode === 'onboard') { add(['wheel', 'bonnet', 'tail', ...(this.seat && this.seat() ? ['seat', 'seat'] : [])].filter((k) => k !== a)[Math.floor(R() * (this.seat && this.seat() ? (a === 'seat' ? 3 : 4) : a ? 2 : 3))], Math.min(t + 6 + 3 * R(), cut)); continue; } if (mode === 'track') { add(R() < 0.7 ? 'track' : 'low', Math.min(t + 3.6 + 2 * R(), cut)); continue; }
       const h = S.find((o) => o.t > t + 0.05), lead = h ? { crash: 0.9, jump: 1.3, splash: 1.5, slide: 1.4 }[h.type] : 0;
       if (h && h.t - t < lead + 1.9) { add({ crash: 'orbit', jump: R() < 0.7 ? 'low' : 'side', splash: 'water', slide: R() < 0.6 ? 'low' : 'track' }[h.type], Math.min(h.t + { crash: 2.4, jump: 1.3, splash: 1.3, slide: 1.5 }[h.type], cut), h); continue; }
       const p = this.land.tour.at(T.at(t, this._o || (this._o = {})).x, this._o.z, this._w || (this._w = [0, 0, 0, 0])) || this._w, open = sat(p[2] + p[3]), v = this._o.v, W = v < 5 ? { heli: 2, track: 2, crane: 2 } : { track: 3.2, low: 2.2, heli: 2.2 + open, high: 0.7 + open, swoop: 0.9, front: 2.3, side: 1.2, wheel: 1.5, bonnet: 0.5, tail: 0.8, chase: 0.8, crane: 1.1, far: 2.2 * open };
+      if (v > 5 && this.seat && this.seat()) W.seat = 2.6;
       let sum = 0; for (const k in W) { if (k === a || k === b) W[k] = 0; sum += W[k]; } let q = R() * sum, type = 'track'; for (const k in W) if ((q -= W[k]) <= 0) { type = k; break; }
-      let t1 = t + { track: 3.7, low: 2.9, heli: 5.5, high: 4.6, swoop: 4.4, front: 4.4, side: 3.4, wheel: 3.2, bonnet: 3, tail: 3, chase: 3.8, crane: 4, far: 4.8 }[type] * (0.85 + 0.4 * R()); if (h && t1 > h.t - lead - 1.6) t1 = h.t - lead; add(type, Math.min(t1, cut));
+      let t1 = t + { track: 3.7, low: 2.9, heli: 5.5, high: 4.6, swoop: 4.4, front: 4.4, side: 3.4, wheel: 3.2, bonnet: 3, tail: 3, seat: 4.2, chase: 3.8, crane: 4, far: 4.8 }[type] * (0.85 + 0.4 * R()); if (h && t1 > h.t - lead - 1.6) t1 = h.t - lead; add(type, Math.min(t1, cut));
     }
     this.i = -1;
   }
@@ -80,12 +81,12 @@ export class Director {
   /** t: time on the tape. dt: seconds of the tape gone by. real: seconds of the viewer's. pose: the car. Returns true on a cut. */
   frame(t, dt, real, pose) {
     const i = this.at(t), S = this.shots[i]; if (!S) return false; const cut = i !== this.i || this.stale; if (cut) { this.i = i; this.stale = false; this._enter(S); } this.clock += real;
-    this.as = S.as; const T = this.tape, P = this.P, L = this.L, p = pose.pos, u = sat((t - S.t0) / Math.max(0.1, S.t1 - S.t0)), as = S.as, r = S.r, X = pose.X, Y = pose.Y, Z = pose.Z, ck = this.clock; this.up.set(0, 1, 0); this.name = NAMES[as]; this.on = ON.has(as); this.wet = WETS.has(as); this.kick = as === 'chase' || as === 'front' || as === 'side' ? 1 : this.on ? 0.5 : 0.35; this.chase = as === 'chase'; this.k = 9; const e = this.first; this.first = false;
+    this.as = S.as; const T = this.tape, P = this.P, L = this.L, p = pose.pos, u = sat((t - S.t0) / Math.max(0.1, S.t1 - S.t0)), as = S.as, r = S.r, X = pose.X, Y = pose.Y, Z = pose.Z, ck = this.clock; this.up.set(0, 1, 0); this.name = NAMES[as]; this.on = ON.has(as); this.wet = WETS.has(as); this.kick = as === 'chase' || as === 'front' || as === 'side' ? 1 : this.on ? 0.5 : 0.35; this.chase = as === 'chase'; this.cockpit = as === 'seat'; this.k = 9; const e = this.first; this.first = false;
     // Where it is heading, without the twitches.
     const c = this._c || (this._c = [{}, {}, {}]); T.at(t - 0.55, c[0]); T.at(t + 0.55, c[1]); T.at(t, c[2]); const jump = Math.hypot(c[1].x - c[0].x, c[1].z - c[0].z), way = jump > 1.5 && jump < 90 ? Math.atan2(c[1].x - c[0].x, c[1].z - c[0].z) : Math.atan2(Z.x, Z.z); this.yaw = e ? way : this.yaw + wrapPi(way - this.yaw) * damp(2.6, dt);
     const sx = jump < 60 ? (c[0].x + c[1].x + c[2].x * 2) / 4 : p.x, sy = jump < 60 ? (c[0].y + c[1].y + c[2].y * 2) / 4 : p.y, sz = jump < 60 ? (c[0].z + c[1].z + c[2].z * 2) / 4 : p.z, floor = (h) => { const g = this.land.height(P.x, P.z, this._h || (this._h = {})) + h; if (P.y < g) P.y = g; }, frame = (half, lo = 8, hi = 58) => clamp((Math.atan(half / Math.max(1, P.distanceTo(p))) * 360) / Math.PI, lo, hi);
     let hand = 0.004;
-    if (as === 'chase') { this.k = 0; this.lens = ''; return cut; }      // the driving camera has no lens to focus
+    if (as === 'chase' || as === 'seat') { this.k = 0; this.lens = ''; return cut; }      // the driving camera has no lens to focus
     if (as === 'track' || as === 'low' || as === 'water' || as === 'far' || as === 'crane') {
       P.set(S.p.x, S.p.y + (as === 'crane' ? 6.5 * smoothstep(0.1, 1, u) : 0), S.p.z); const d = P.distanceTo(p), lead = as === 'far' ? 0.12 : as === 'water' ? -0.05 : 0.05; L.set(p.x + c[2].vx * lead, p.y + (as === 'low' || as === 'water' ? 0.25 : 0.1), p.z + c[2].vz * lead);
       const half = as === 'far' ? 3.4 + r[1] * 2.5 : as === 'crane' ? 3.4 : as === 'water' ? 3.0 : as === 'low' ? 2.0 + r[1] : 2.1 + r[1] * 1.5; this.fov = frame(half * (S.star ? 0.92 : 1), as === 'far' ? 6 : 9, as === 'low' || as === 'water' ? 66 : 56); hand = as === 'far' ? 0.0011 : 0.0045; this.k = as === 'far' ? 5 : clamp(26 / d * 6, 5, 16);

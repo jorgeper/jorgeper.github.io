@@ -13,7 +13,7 @@ export class Hud {
   }
   draw(car, dt) {
     const g = this.g, P = this.px, R = P / 2, sp = this.spec; this.r += (clamp(car.rpm, 0, this.max) - this.r) * damp(32, dt); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, P, P); g.drawImage(this.face, 0, 0); g.translate(R, R);
-    const gear = car.shiftT > 0 ? car.shiftTo : car.gear, hot = car.rpm > sp.shiftUp * 0.97; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = hot ? '#ff5a4c' : '#fff'; g.font = F('italic 700', R * 0.56); g.fillText(gear === 0 ? 'R' : gear === 1 ? 'N' : gear - 1, -R * 0.02, -R * 0.10); g.fillStyle = '#fff'; g.font = F(700, R * 0.30); g.fillText(Math.round(Math.abs(car.vF) * 3.6), 0, R * 0.50); g.font = F(500, R * 0.145); g.fillStyle = '#d3d8dc'; g.fillText('km/h', 0, R * 0.71);
+    const gear = car.shiftT > 0 ? car.shiftTo : car.gear, hot = car.rpm > sp.shiftUp * 0.97; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = hot ? '#ff5a4c' : '#fff'; g.font = F('italic 700', R * 0.56); g.fillText(gear === 0 ? 'R' : gear === 1 ? 'N' : gear - 1, -R * 0.02, -R * 0.10); g.fillStyle = '#fff'; g.font = F(700, R * 0.30); g.fillText(Math.round(car.speed * 3.6), 0, R * 0.50); g.font = F(500, R * 0.145); g.fillStyle = '#d3d8dc'; g.fillText('km/h', 0, R * 0.71);
     const a = this.A(this.r); g.rotate(a); g.fillStyle = '#ff4a35'; g.shadowColor = '#0009'; g.shadowBlur = R * 0.05; g.beginPath(); g.moveTo(R * 0.34, -R * 0.022); g.lineTo(R * 0.86, -R * 0.007); g.lineTo(R * 0.86, R * 0.007); g.lineTo(R * 0.34, R * 0.022); g.fill(); g.shadowBlur = 0;
   }
   /** The road from above, turned so that ahead is up: bends in their pace-note colours, water blue, mud brown. */
@@ -33,12 +33,12 @@ export class Hud {
     g.lineWidth = R * 0.03; g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(R, R, R * 0.965, 0, 7); g.stroke();
   }
   /** Runs while the car is sideways. */
-  slide(t, deg) { const e = $('slide'), on = t > 0; if (on) { const k = t.toFixed(1); if (k !== this.slT) { this.slT = k; e.firstElementChild.textContent = k + ' s'; e.lastElementChild.textContent = deg + '°'; e.style.setProperty('--k', Math.min(1, t / 4)); } } if (on !== this.slOn) { this.slOn = on; e.classList.toggle('on', on); } }
+  slide(t, deg, n = 1) { const e = $('slide'), on = t > 0; if (on) { const k = t.toFixed(1); if (k !== this.slT) { this.slT = k; e.firstElementChild.textContent = k + ' s'; e.lastElementChild.textContent = deg + '°' + (n > 1 ? ` ×${n}` : ''); e.style.setProperty('--k', Math.min(1, t / 4)); } } if (on !== this.slOn) { this.slOn = on; e.classList.toggle('on', on); } }
   distance(m, best) { const t = (m / 1000).toFixed(m < 1e5 ? 1 : 0); if (t !== this.kmT) { this.kmT = t; $('km').textContent = t; } const b = best > 100 ? `Best ${(best / 1000).toFixed(1)} km` : ''; if (b !== this.bT) { this.bT = b; $('best').textContent = b; } }
   notes(list, s) { // rebuild only when the set of notes changes; distances tick on their own
     const L = list.filter((n) => n.end > s + 2 && n.s - s < 420).slice(0, 3), k = L.map((n) => n.s | 0).join(); if (k !== this.key) { this.key = k; $('notes').innerHTML = L.map((n) => { const i = Notes.icon(n); return `<div class="n" style="color:${i.col}">${i.svg}<b>${i.txt}</b>${i.sub ? `<small>${i.sub}</small>` : ''}<em></em></div>`; }).join(''); this.em = [...$('notes').querySelectorAll('em')]; } L.forEach((n, i) => { const d = n.s - s, t = d > 12 ? Math.round(d / 10) * 10 + ' m' : ''; if (this.em[i] && this.em[i].textContent !== t) this.em[i].textContent = t; });
   }
-  pop(txt, sub = '') { const p = document.createElement('p'); p.textContent = txt; if (sub) { const s = document.createElement('small'); s.textContent = sub; p.append(s); } const h = $('pop'); while (h.children.length > 1) h.firstChild.remove(); h.append(p); setTimeout(() => p.remove(), 1900); }
+  pop(txt, sub = '', secs = 0) { const p = document.createElement('p'); p.textContent = txt; if (sub) { const s = document.createElement('small'); s.textContent = sub; p.append(s); } const h = $('pop'); while (h.children.length > 1) h.firstChild.remove(); h.append(p); if (secs) p.style.animationDuration = secs + 's'; setTimeout(() => p.remove(), secs ? secs * 1000 : 1900); }
   hint(t) { const h = $('hint'); if (t) h.textContent = t; h.classList.toggle('on', !!t); }
   count(t) { const c = $('count'); c.innerHTML = ''; if (t) { const s = document.createElement('span'); s.textContent = t; c.append(s); } }
 }

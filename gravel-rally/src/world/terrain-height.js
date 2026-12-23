@@ -48,7 +48,7 @@ export class Land {
   }
 
   /** Snow on the ground at a place on the road: the pass keeps its own, the rest depends on the weather. */
-  snowS(s) { return Math.max(this.live.snow, this.road.pt(s).sn); }
+  snowS(s) { const p = this.road.pt(s); return Math.max(this.live.snow * (1 - smoothstep(0.18, 0.5, p.ds)), p.sn); }
 
   /** Ground height. `info`, when given, receives road space data. */
   height(x, z, info) {

@@ -18,7 +18,7 @@ h1{margin:0;font:italic 700 clamp(52px,7.2vw,92px)/.86 "Barlow Condensed","Arial
 .loading #pick,.loading #keys{display:none}body:not(.loading) #loadbox{display:none}
 #pick{display:grid;gap:16px}
 fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{padding:0 0 6px;color:var(--dim)}
-#world{display:grid;gap:14px}.seg{display:grid;grid-template-columns:repeat(3,1fr)}.seg legend{padding-bottom:4px}.seg.four{grid-template-columns:repeat(4,1fr)}legend small{font-size:16px;margin-left:6px;color:#fff}#heavy{background:#0c1620c9;border:2px solid #fff2}#heavy .rng{min-height:46px}
+#world{display:grid;gap:14px}.seg{display:grid;grid-template-columns:repeat(3,1fr)}.seg legend{padding-bottom:4px}.seg.four{grid-template-columns:repeat(4,1fr)}.seg.two{grid-template-columns:repeat(2,1fr)}legend small{font-size:16px;margin-left:6px;color:#fff}#heavy{background:#0c1620c9;border:2px solid #fff2}#heavy .rng{min-height:46px}
 fieldset label{display:block;position:relative;cursor:pointer}fieldset input{position:absolute;opacity:0;inset:0}
 fieldset span{display:block;padding:10px 14px;background:#0c1620c9;border:2px solid #fff2;color:var(--dim);min-height:44px}
 fieldset span b{display:block;font:italic 700 27px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff}
@@ -88,3 +88,4 @@ dialog h2{margin:0;font:italic 700 44px/1 "Barlow Condensed",sans-serif}dialog p
 #look-list{margin:0;display:grid;gap:7px}#look-list div{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:baseline}#look-list dt{font:italic 700 27px/1 "Barlow Condensed","Arial Narrow",sans-serif;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#look-list dd{font-size:18px;color:var(--dim)}
 #look-bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:14px clamp(16px,3vw,48px) 18px;background:#0d1721e6;pointer-events:auto}#look-bar>span{flex:1}#look-at{display:flex;flex-wrap:wrap;gap:6px}#look-bar button{font-size:18px;padding:8px 14px;min-height:44px;background:#24374a}#look-bar button:hover{background:#31495f}#look-at button[aria-pressed=true]{background:var(--blue);outline:2px solid #fff;outline-offset:-2px}#look-bar #look-new{background:var(--red)}#look-bar #look-new:hover{background:#f04a3d}
 @media(max-width:900px){#look-card{padding:14px 16px;max-height:44vh}#look-card h2{font-size:30px}#look-line{font-size:18px;margin:4px 0 8px}#look-list{gap:3px}#look-list dt{font-size:21px}#look-list dd{font-size:16px}#look-bar>span{display:none}#look-bar button{font-size:16px;padding:6px 10px}}
+.seg input:disabled+span{opacity:.32;cursor:not-allowed}

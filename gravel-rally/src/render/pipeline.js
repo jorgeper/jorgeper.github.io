@@ -18,7 +18,7 @@ const HALF = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer:
 
 export class Pipeline {
   constructor(renderer, quality) {
-    const dz = this.dazzle = new Dazzle(), lampU = { uLampS: dz.uS, uLampM: dz.uM, uLampC: dz.uC };
+    this.tailC = { value: new THREE.Color(0, 0, 0) }; const dz = this.dazzle = new Dazzle(), lampU = { uLampS: dz.uS, uLampM: dz.uM, uLampC: dz.uC };
     this.r = renderer; this.q = quality; this.scale = 1;
     this.quad = new THREE.Mesh(TRI); this.quad.frustumCulled = false;
     this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
@@ -77,7 +77,8 @@ export class Pipeline {
             dst += du*dt*(s*uSunColor*.085+.05)*uDustCol;
           }
           float c = max(dot(dir,uSunDir),0.); float ph = .06+.32*pow(c,3.)+.9*pow(c,14.);
-          lit = uSunColor*acc*ph*uShaft + dst*(.5+1.2*pow(c,3.));
+          lit = uSunColor*acc*ph*uShaft + dst*(.5+.7*pow(c,3.));
+          lit /= 1.+max(lit.r,max(lit.g,lit.b))*1.5;                       // light in the air can glow, but never drown the picture
         }
         // Lamp beams hanging in the damp air, cut by whatever stands in them.
         if(uHaze > 0.){
@@ -91,7 +92,7 @@ export class Pipeline {
         gl_FragColor = vec4(lit, ao);
       }`, { ...cam, tS0: { value: null }, tS1: { value: null }, tS2: { value: null }, uSM: { value: [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()] },
       uSunDir: U.uSunDir, uSunColor: U.uSunColor, uPx: { value: new THREE.Vector2() }, uFrame: { value: 0 }, uShaft: { value: 0.0016 }, uFogHeight: U.uFogHeight, uEyeY: { value: 0 }, uProj: { value: new THREE.Matrix4() },
-      tHS: { value: null }, uHSM: { value: new THREE.Matrix4() }, uHeadS: { value: 0 }, uHaze: { value: 0 }, uUltra: { value: quality.ultra ? 1 : 0 }, uCloud: U.uCloud, uHeadP: U.uHeadP, uHeadD: U.uHeadD, uHeadC: U.uHeadC, uTailP: U.uTailP, uTailC: U.uTailC,
+      tHS: { value: null }, uHSM: { value: new THREE.Matrix4() }, uHeadS: { value: 0 }, uHaze: { value: 0 }, uUltra: { value: quality.ultra ? 1 : 0 }, uCloud: U.uCloud, uHeadP: U.uHeadP, uHeadD: U.uHeadD, uHeadC: U.uHeadC, uTailP: U.uTailP, uTailC: this.tailC,
       uDust: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uDustCol: { value: new THREE.Color(0.8, 0.68, 0.5) } });
 
     // Ultra: light bounced from what is near by, and how much of the sky each point can see. Screen space indirect
@@ -142,7 +143,7 @@ export class Pipeline {
           float sheet = cN(vec2(u*.055-uGT*.42,v*.12)), streak = cN(vec2(u*.17-uGT*1.55,v*1.05+h*.5)), fine = cN(vec2(u*.55-uGT*5.2,v*2.7+h*1.7)); float d = smoothstep(.42,.92,sheet*.62+streak*.38)*(.35+.9*streak)*(.55+.75*fine);
           float dens = uBlow.z*(d*exp(-h/Hs)*.20+.012*exp(-h/(Hs*3.2))*(.4+sheet))*smoothstep(1.5,7.,s)*step(s,95.), all = dens+ml, a = 1.-exp(-all*dt); if(a < .0005) continue; float S = sh(w), km = ml/all;
           acc += tr*a*(mix(base,vec3(.93,.96,1.),km)*(uAmbient*mix(1.05,1.25,km)+uSunColor*S*mix(ph,phM,km)+lampsAt(w)*mix(.22,.34,km))); tr *= 1.-a; }
-        gl_FragColor = vec4(acc,1.-tr); }`, { ...cam, uMist: U.uMist, uTime: U.uTime, uN: { value: quality.ultra ? 14 : quality.sim === 'high' ? 10 : 6 }, tS0: this.mHalf.uniforms.tS0, tS1: this.mHalf.uniforms.tS1, tS2: this.mHalf.uniforms.tS2, uSM: this.mHalf.uniforms.uSM, uSunDir: U.uSunDir, uSunColor: U.uSunColor, uAmbient: U.uAmbient, uFrame: this.mHalf.uniforms.uFrame, uGT: U.uGT, uBlow: U.uBlow, uPlane: U.uPlane, uPlaneAt: U.uPlaneAt, uOrg: U.uOrg, uHeadP: U.uHeadP, uHeadD: U.uHeadD, uHeadC: U.uHeadC, uTailP: U.uTailP, uTailC: U.uTailC });
+        gl_FragColor = vec4(acc,1.-tr); }`, { ...cam, uMist: U.uMist, uTime: U.uTime, uN: { value: quality.ultra ? 14 : quality.sim === 'high' ? 10 : 6 }, tS0: this.mHalf.uniforms.tS0, tS1: this.mHalf.uniforms.tS1, tS2: this.mHalf.uniforms.tS2, uSM: this.mHalf.uniforms.uSM, uSunDir: U.uSunDir, uSunColor: U.uSunColor, uAmbient: U.uAmbient, uFrame: this.mHalf.uniforms.uFrame, uGT: U.uGT, uBlow: U.uBlow, uPlane: U.uPlane, uPlaneAt: U.uPlaneAt, uOrg: U.uOrg, uHeadP: U.uHeadP, uHeadD: U.uHeadD, uHeadC: U.uHeadC, uTailP: U.uTailP, uTailC: this.tailC });
 
     this.mBlur = pass(/* glsl */`
       varying vec2 vUv; ${DEPTH} uniform sampler2D tIn; uniform vec2 uDir;
@@ -177,11 +178,11 @@ export class Pipeline {
       }`, { ...cam, ...fog, tScene: { value: null }, tHalf: { value: null }, tGI: { value: null }, tWind: { value: null }, uWindOn: { value: 0 }, uBlow: U.uBlow, uUltra: this.mHalf.uniforms.uUltra, uHeat: U.uHeat, uTime: U.uTime, uSunColor: U.uSunColor, uAmbient: U.uAmbient, uPxH: { value: new THREE.Vector2() }, uEyeY: { value: 0 } });
 
     this.mMotion = pass(/* glsl */`
-      varying vec2 vUv; ${DEPTH} uniform sampler2D tIn, tScene; uniform mat4 uPrev, uCarPrev; uniform float uShutter, uN, uMax; uniform vec2 uPx;
+      varying vec2 vUv; ${DEPTH} uniform sampler2D tIn, tScene; uniform mat4 uPrev, uCarPrev; uniform float uShutter, uN, uMax, uCarBlur; uniform vec2 uPx;
       void main(){
         float z = viewZ(vUv); vec3 P = viewPos(vUv,z); vec4 W = uInvView*vec4(P,1.);
         bool car = textureLod(tScene,vUv,0.).a < .03;
-        vec4 q = (car ? uCarPrev : uPrev)*W; vec2 v = (vUv-(q.xy/q.w*.5+.5))*uShutter;
+        vec4 q = (car ? uCarPrev : uPrev)*W; vec2 v = (vUv-(q.xy/q.w*.5+.5))*uShutter*(car ? uCarBlur : 1.);
         float l = length(v/uPx); v *= min(1., uMax/max(l,1e-3));
         vec3 c = textureLod(tIn,vUv,0.).rgb;
         if(l < .7){ gl_FragColor = vec4(c,1.); return; }
@@ -192,7 +193,7 @@ export class Pipeline {
           if(!car && viewZ(uv) < z*.6-1.) k *= .3;
           s += textureLod(tIn,uv,0.).rgb*k; w += k; }
         gl_FragColor = vec4(s/w,1.);
-      }`, { ...cam, tIn: { value: null }, tScene: { value: null }, uPrev: { value: this.prevVP }, uCarPrev: { value: new THREE.Matrix4() }, uShutter: { value: 0.5 }, uN: { value: 9 }, uMax: { value: 46 }, uPx: { value: new THREE.Vector2() } });
+      }`, { ...cam, tIn: { value: null }, tScene: { value: null }, uPrev: { value: this.prevVP }, uCarPrev: { value: new THREE.Matrix4() }, uCarBlur: { value: 1 }, uShutter: { value: 0.5 }, uN: { value: 9 }, uMax: { value: 46 }, uPx: { value: new THREE.Vector2() } });
 
     this.mDown = pass(/* glsl */`
       varying vec2 vUv; uniform sampler2D tIn; uniform vec2 uPx; uniform float uFirst;
@@ -207,12 +208,12 @@ export class Pipeline {
     { tIn: { value: null }, uPx: { value: new THREE.Vector2() }, uGain: { value: 0.8 } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
 
     this.mLum = pass(/* glsl */`
-      uniform sampler2D tIn, tPrev; uniform highp sampler2D tDepth; uniform float uRate, uRate2, uAsp, uDt; uniform vec4 uSunS; ${LAMP_FS}
-      void main(){ float s = 0., w = 0.; for(int j=0;j<12;j++) for(int i=0;i<16;i++){ vec2 uv = (vec2(i,j)+.5)/vec2(16.,12.); float k = 1.-.6*length(uv-vec2(.5,.45)); s += log(max(dot(textureLod(tIn,uv,0.).rgb,vec3(.3,.59,.11)),.01))*k; w += k; }
+      uniform sampler2D tIn, tPrev; uniform highp sampler2D tDepth; uniform float uRate, uRate2, uAsp, uDt; uniform vec4 uSunS, uZone; ${LAMP_FS}
+      void main(){ float s = 0., w = 0.; for(int j=0;j<12;j++) for(int i=0;i<16;i++){ vec2 uv = mix(uZone.xy,uZone.zw,(vec2(i,j)+.5)/vec2(16.,12.)); float k = 1.-.6*length(uv-vec2(.5,.45)); s += log(max(dot(textureLod(tIn,uv,0.).rgb,vec3(.3,.59,.11)),.01))*k; w += k; }
         float l = s/w, p = textureLod(tPrev,vec2(.5),0.).r; 
         float v = 0.; if(uSunS.w > .001){ for(int i=0;i<24;i++){ float a = float(i)*2.39996, r = .014*sqrt((float(i)+.5)/24.); v += step(.99999,textureLod(tDepth,clamp(uSunS.xy+vec2(cos(a)*uAsp,sin(a))*r,.001,.999),0.).r); } v /= 24.; } v = mix(textureLod(tPrev,vec2(.5),0.).g,v,uRate2);
         float z0 = uRate>=1. ? 0. : textureLod(tPrev,vec2(.5),0.).b, z1 = min(1.,vE*.62); z0 = mix(z0,z1,1.-exp(-uDt*(z1>z0 ? 16. : 1.15)));      // dazzled at once, slow to recover
-        gl_FragColor = vec4(uRate>=1. ? l : mix(p,l,uRate),v,z0,1.); }`, { ...lampU, uNF: this.camU.uNF, uDt: { value: 0 }, tDepth: cam.tDepth, uRate2: { value: 1 }, uAsp: { value: 1 }, uSunS: { value: new THREE.Vector4() }, tIn: { value: null }, tPrev: { value: null }, uRate: { value: 1 } }, { vertexShader: LAMP_VS });
+        gl_FragColor = vec4(uRate>=1. ? l : mix(p,l,uRate),v,z0,1.); }`, { ...lampU, uZone: { value: new THREE.Vector4(0, 0, 1, 1) }, uNF: this.camU.uNF, uDt: { value: 0 }, tDepth: cam.tDepth, uRate2: { value: 1 }, uAsp: { value: 1 }, uSunS: { value: new THREE.Vector4() }, tIn: { value: null }, tPrev: { value: null }, uRate: { value: 1 } }, { vertexShader: LAMP_VS });
 
     this.mGrade = pass(/* glsl */`
       varying vec2 vUv; uniform sampler2D tIn, tBloom, tFlare, tLum, tLens; uniform float uFlare; uniform vec4 uSunS; ${LAMP_FS}
@@ -241,7 +242,7 @@ export class Pipeline {
           float ring = exp(-pow((r-.40)*30.,2.)); G += ring*.055*(.6+.6*cos(6.283*((r-.36)*9.+vec3(0.,.33,.67))));
           vec2 ax = (.5-uSunS.xy)*asp, pc = (vUv-.5)*asp; float edge = .0; for(int i=0;i<6;i++){ float fi = float(i), k = fi < 1. ? .35 : fi < 2. ? .62 : fi < 3. ? 1.05 : fi < 4. ? 1.38 : fi < 5. ? 1.75 : -.42, R = fi < 1. ? .030 : fi < 2. ? .075 : fi < 3. ? .022 : fi < 4. ? .13 : fi < 5. ? .052 : .19; vec2 e = pc-ax*k; float d1 = length(e), hex = max(abs(e.x)*.866+abs(e.y)*.5,abs(e.y)); d1 = mix(d1,hex,.6); G += smoothstep(R,R*.90,d1)*(.35+.65*smoothstep(R*.2,R,d1))*(i == 3 || i == 5 ? .018 : .045)*mix(vec3(1.,.72,.42),vec3(.42,.78,1.),fract(fi*.37+.1)); }
           vec2 dc = floor(vUv*asp*46.), df = fract(vUv*asp*46.)-.5, dh = vec2(gH(dc),gH(dc+7.3)); float speck = smoothstep(.30,.05,length(df-(dh-.5)*.6)/(.35+dh.x))*step(.80,gH(dc+3.1)), smear = smoothstep(.45,.85,gN(vUv*asp*vec2(3.,9.)+gN(vUv*asp*5.)*2.)); G += S*(speck*.40+smear*.10)*exp(-r*2.6);
-          c += G*vis*base*2.1*(1.+wetG*.6); } }
+          c += G*vis*base*1.25*(1.+wetG*.6); } }
         // Headlamps straight into the lens: a burning core and a star on each, one long streak, ghosts, and a veil over everything.
         if(vE > .003){ vec2 asp = vec2(uPx.y/uPx.x,1.); vec3 H = vec3(0.); vec4 VL[8]; VL[0] = vL0; VL[1] = vL1; VL[2] = vL2; VL[3] = vL3; VL[4] = vL4; VL[5] = vL5; VL[6] = vL6; VL[7] = vL7; for(int i=0;i<8;i++){ float e = VL[i].w; if(e < .002) continue; vec2 q = (vUv-VL[i].xy)*asp; float r = length(q), an = atan(q.y,q.x); if(r > 1.4) continue; float s = pow(abs(cos(an*3.+.42)),160.)+.35*pow(abs(cos(an*3.+1.99)),300.)+.30*pow(abs(cos(an*7.+1.1)),40.)*exp(-r*22.);
             H += e*(uLampC*(.0011/(r*r+.0009)+s*.55*exp(-r*(9./(.5+min(e,1.5))))*smoothstep(.0,.012,r)+.085*exp(-r*3.4))+vec3(.42,.66,1.)*exp(-abs(q.y)*300.)*exp(-abs(q.x)*2.1)*.34); }
@@ -253,14 +254,14 @@ export class Pipeline {
         if(uBlade.y > .5){ vec2 q = vec2((vUv.x-.5)*uPx.y/uPx.x, vUv.y-uBlade.z), a = vec2(sin(uBlade.x),cos(uBlade.x)); float al = dot(q,a), ac = dot(q,vec2(a.y,-a.x)), rub = smoothstep(.0125,.0065,abs(ac))*smoothstep(uBlade.w+.01,uBlade.w-.004,al)*smoothstep(.24,.26,al), arm = smoothstep(.024,.014,abs(ac-.016)+max(al-.35,0.)*.012)*smoothstep(.80,.79,al);
           c = mix(c, (uAmbient*.05+uSunColor*.004)*(1.+2.*smoothstep(.004,.0,abs(ac+.004))), max(rub,arm*.97)); }
         float l = exp(textureLod(tLum,vec2(.5),0.).r);
-        float ev = clamp(pow(.20/max(l,.02),.55), uEv.x, uEv.y)*(1.-.60*textureLod(tLum,vec2(.5),0.).b);
+        float ev = clamp(pow(.20/max(l,.02),l > .20 ? .70 : .55), uEv.x, uEv.y)*(1.-.60*textureLod(tLum,vec2(.5),0.).b);
         c *= uExposure*ev; c += uFlash;
         c *= 1.-r2*.62;
         c = aces(c*1.05);
         c = pow(c, vec3(1./2.2));
         // Grade: warm highlights, slightly cool shadows, gentle contrast.
         float g = dot(c,vec3(.3,.59,.11));
-        c = mix(vec3(g),c,uSatur);
+        { float M = max(c.r,max(c.g,c.b)), S = (M-min(c.r,min(c.g,c.b)))/max(M,.001); c = mix(vec3(g),c,uSatur*(1.-.30*smoothstep(.40,.85,S)*smoothstep(.35,.80,M))); }   // colours that are both strong and bright ease off
         c += mix(vec3(-.006,.0,.012), vec3(.016,.004,-.016), smoothstep(.15,.8,g));
         c = mix(c, c*c*(3.-2.*c), .22);
         gl_FragColor = vec4(c*uFade, 1.);
@@ -352,7 +353,8 @@ export class Pipeline {
   async warm() { const c = new THREE.Scene(); for (const k in this) if (/^m[A-Z]/.test(k) && this[k].isShaderMaterial && (this.q.ultra || (k !== 'mGI' && k !== 'mDof'))) { const q = new THREE.Mesh(TRI, this[k]); q.frustumCulled = false; c.add(q); } await this.r.compileAsync(c, this.qc); }
 
   /** accum: { i } the i-th picture of one moment to average; still: nothing moves; hide: do not show it yet. */
-  render({ scene, camera, fx, shadows, head, dt, carMatrix, carMatrixPrev, planeY, overlay, focus, accum }) {
+  render({ scene, camera, fx, shadows, head, dt, carMatrix, carMatrixPrev, planeY, overlay, focus, accum, inside }) {
+    if (inside) this.tailC.value.setRGB(0, 0, 0); else this.tailC.value.copy(U.uTailC.value);      // their glow in the mist is behind us, not in the cabin
     const r = this.r, cu = this.camU; this.frame++;
     r.autoClear = false; r.setClearColor(0x000000, 1);
     scene.updateMatrixWorld(); camera.updateMatrixWorld();
@@ -377,7 +379,8 @@ export class Pipeline {
     }
     const c = this.mComp.uniforms; c.tScene.value = this.scene.texture; c.tHalf.value = this.halfA.texture; hu.uUltra.value = this.q.ultra ? 1 : 0; c.tGI.value = this.gi ? this.gi.texture : this.halfA.texture; c.uEyeY.value = camera.matrixWorld.elements[13] + U.uOrigin.value.y;
     this._draw(this.mComp, this.hdr);
-    if (fx) { r.setRenderTarget(this.hdr); r.render(fx, camera); }
+    // From inside the car, dust and rain begin on the far side of the glass.
+    if (fx) { let was = 0; if (inside) { was = camera.near; camera.near = inside.clear; camera.updateProjectionMatrix(); } r.setRenderTarget(this.hdr); r.render(fx, camera); if (inside) { camera.near = was; camera.updateProjectionMatrix(); } }
 
     // Motion blur relative to a 1/48 s shutter, whatever the frame rate.
     this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -386,15 +389,18 @@ export class Pipeline {
     if (focus && this.q.ultra) { const du = this.mDof.uniforms; du.tIn.value = this.hdr.texture; du.uFocus.value = focus.z; du.uAper.value = focus.k * this.H / 1000; du.uN.value = this.fine ? 96 : 40; du.uBlades.value = focus.blades || 0; du.uSq.value = focus.sq || 1; this._draw(this.mDof, this.hdr2); src = this.hdr2; }
     if (this.q.motion && !this.first && !(accum && accum.still)) {
       mu.tIn.value = src.texture; mu.tScene.value = this.scene.texture; mu.uN.value = this.fine ? 22 : 9; mu.uMax.value = this.fine ? this.H * 0.055 : Math.max(46, this.H * 0.032); mu.uShutter.value = Math.min(1.6, (this.q.motion / 60) / Math.max(dt, 1 / 240));
+      mu.uCarBlur.value = inside ? 0.22 : 1;      // the eye follows the dash, not the shaking
       if (carMatrix) mu.uCarPrev.value.copy(this.prevVP).multiply(carMatrixPrev).multiply(new THREE.Matrix4().copy(carMatrix).invert());
       const to = src === this.hdr ? this.hdr2 : this.hdr; this._draw(this.mMotion, to); src = to;
     }
+    if (inside) src = inside.glass.apply(src, src === this.hdr ? this.hdr2 : this.hdr, camera, inside.sim);
     // Bloom
     const d = this.mDown.uniforms, B = this.bloom; let s = src;
     for (let i = 0; i < B.length; i++) { d.tIn.value = s.texture; d.uPx.value.set(1 / s.width, 1 / s.height); d.uFirst.value = i === 0 ? 1 : 0; this._draw(this.mDown, B[i]); s = B[i]; }
     const u = this.mUp.uniforms;
     for (let i = B.length - 1; i > 0; i--) { u.tIn.value = B[i].texture; u.uPx.value.set(1 / B[i].width, 1 / B[i].height); this._draw(this.mUp, B[i - 1]); }
     // Eye adaptation
+    this.mLum.uniforms.uZone.value.set(...(inside ? [0.16, 0.44, 0.86, 0.86] : [0, 0, 1, 1]));      // indoors, expose for what is outside
     const l = this.mLum.uniforms, S = this._sun || (this._sun = new THREE.Vector4()); S.set(U.uSunDir.value.x, U.uSunDir.value.y, U.uSunDir.value.z, 0).applyMatrix4(this.vp); l.uAsp.value = this.H / this.W; l.uRate2.value = this.first ? 1 : 1 - Math.exp(-dt * 14);
     if (S.w > 0 && this.glare > 0) { const sx = S.x / S.w * 0.5 + 0.5, sy = S.y / S.w * 0.5 + 0.5, out = Math.max(0, -sx, sx - 1, -sy, sy - 1); l.uSunS.value.set(sx, sy, 0, this.glare * Math.max(0, 1 - out / 0.22) ** 2); } else l.uSunS.value.w = 0;
     l.tIn.value = src.texture; l.tPrev.value = this.lumA.texture; l.uDt.value = dt; l.uRate.value = this.first ? 1 : 1 - Math.exp(-dt * 1.6); this._draw(this.mLum, this.lumB);

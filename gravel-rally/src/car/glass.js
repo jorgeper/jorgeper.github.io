@@ -23,7 +23,7 @@ vec4 bugs(vec2 p){
   return o; }
 `;
 
-const CRACK = /* glsl */`
+export const CRACK = /* glsl */`
 uniform vec4 uHitA, uHitB, uWip; uniform float uGone, uTint, uKind, uSlope, uCraze, uWipeA;
 // The two fans the wipers keep clean. uWip: pivots left and right, height of the pivots, length (negative: they park to the right).
 float wiped(vec3 p){ vec2 q = vec2(p.x,p.y*uSlope); float w = 0.; for(int k=0;k<2;k++){ vec2 d = q-vec2(k == 0 ? uWip.x : uWip.y,uWip.z*uSlope); d.x *= sign(uWip.w); float l = length(d), a = atan(d.y,d.x); w = max(w,smoothstep(.10,.12,l)*smoothstep(abs(uWip.w),abs(uWip.w)-.012,l)*smoothstep(.02,.06,a)*smoothstep(1.86,1.80,a)); } return w; }
