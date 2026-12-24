@@ -38,10 +38,11 @@ export class Sustos{
     if((v.seen>1.0&&v.t>1.8)||v.t>6.1){v.s.stop(.03);a.play('apaga',{pos:TV,vol:.9,ref:2});this.crt.visible=false;L.intensity=0;L.color.setHex(0x9fb8e8);L.position.set(.3,1.9,1.6);g.dollAt(2);g.glitch(.5);g.cc.cut();this.v=null;g.beds();g.evT=22}
   }
   // ---------- the oven
-  /** true when it was the rat and not the tape */
-  horno(){const g=this.g,b=g.beat;if(b.s3||g.st.on||g.dev.calm)return false;b.s3=1;g.save();this.r={t:0,o:this.pots.map((q,i)=>({v:i?V(.35,.9,.9):V(-.55,1.5,1.35),w:i?V(4,1,7):V(6,2,-8)}))};g.freeze=1.0;g.vel.set(0,0,0);this.jolt(1);g.evT=25;
+  /** whether the rat is still in there */
+  rata(){const g=this.g;return !(g.beat.s3||g.st.on||g.dev.calm)}
+  horno(){const g=this.g,b=g.beat;b.s3=1;g.save();this.r={t:0,o:this.pots.map((q,i)=>({v:i?V(.35,.9,.9):V(-.55,1.5,1.35),w:i?V(4,1,7):V(6,2,-8)}))};g.freeze=1.0;g.vel.set(0,0,0);this.jolt(1);g.evT=25;
     g.au.play('rata',{pos:V(-2.05,1,-13.2),vol:1.1,ref:1.6,free:1});g.au.play('sartenes',{pos:V(-2.1,.8,-13.3),vol:1.15,ref:2.2,rev:.8,free:1});
-    const f=V(-Math.sin(g.yaw),0,-Math.cos(g.yaw)),s=V(-f.z,0,f.x),e=g.eye,at=(k,h,y)=>V(e.x+f.x*k+s.x*h,y,e.z+f.z*k+s.z*h);this.r.way=[[0,V(-2.05,.50,-13.40)],[.20,at(.42,.05,e.y-.10)],[.30,at(.20,.20,e.y-.16)],[.62,at(-.25,.55,.0)],[1.05,V(-3.0,0,-12.35)],[1.75,V(-5.0,0,-12.35)],[2.5,V(-5.35,0,-10.6)],[2.9,V(-5.7,0,-9.9)]];return true}
+    const f=V(-Math.sin(g.yaw),0,-Math.cos(g.yaw)),s=V(-f.z,0,f.x),e=g.eye,at=(k,h,y)=>V(e.x+f.x*k+s.x*h,y,e.z+f.z*k+s.z*h);this.r.way=[[0,V(-2.05,.50,-13.40)],[.20,at(.42,.05,e.y-.10)],[.30,at(.20,.20,e.y-.16)],[.62,at(-.25,.55,.0)],[1.05,V(-3.0,0,-12.35)],[1.75,V(-5.0,0,-12.35)],[2.5,V(-5.35,0,-10.6)],[2.9,V(-5.7,0,-9.9)]]}
   runHorno(dt){
     const r=this.r,W=r.way,o=this.rat;r.t+=dt;let i=0;while(i<W.length-2&&r.t>W[i+1][0])i++;const A=W[i],B=W[i+1],k=cl((r.t-A[0])/(B[0]-A[0]));o.visible=true;const p=V().lerpVectors(A[1],B[1],k);if(i===2)p.y+=.35*k*(1-k);if(i>2)p.y+=.025*Math.abs(Math.sin(r.t*26));
     const d=B[1].clone().sub(A[1]);o.position.copy(p);o.rotation.set(i<3?-Math.atan2(d.y,Math.hypot(d.x,d.z)):.15*Math.sin(r.t*26),Math.atan2(d.x,d.z)+(i>2?.18*Math.sin(r.t*22):0),i<3?.5*Math.sin(r.t*30):0,'YXZ');

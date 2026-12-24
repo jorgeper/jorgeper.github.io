@@ -14,6 +14,10 @@ button,select,input{font:inherit;color:inherit;background:none;border:0;outline:
 button{cursor:pointer;padding:.12em .8em;letter-spacing:.03em}
 button:hover,button:focus-visible{background:#cfd3cc;color:#000}
 #btns{display:flex;flex-direction:column;margin-top:1.4em;min-height:7.5em}
+#lang{display:flex;gap:.2em;align-items:center;margin-top:.6em}
+#lang button{color:#8b9088}
+#lang button.sel{color:#e6e9e2;text-decoration:underline;text-underline-offset:.25em}
+#lang button:hover,#lang button:focus-visible{color:#000}
 #pause,#opts{background:rgba(0,0,0,.82)}
 #opts table{border-spacing:1.4em .35em;text-align:left}
 #opts td:last-child{text-align:right}
@@ -22,6 +26,9 @@ select:focus-visible,input:focus-visible{outline:1px solid #cfd3cc}
 input[type=range]{width:9em;accent-color:#cfd3cc;vertical-align:middle}
 input[type=checkbox]{width:1.1em;height:1.1em;accent-color:#cfd3cc}
 #wh{position:fixed;left:0;right:0;bottom:9vh;text-align:center;color:#3f423d;pointer-events:none;transition:opacity 1.2s;opacity:0}
+#over{position:fixed;inset:0;display:none;background:#000;flex-direction:column;align-items:center;justify-content:center;text-align:center;white-space:pre}
+#over.on{display:flex}
+#over h2{font-size:60px;font-weight:400;letter-spacing:.08em;margin:0 0 .5em;color:#e6e9e2}
 #end img{width:min(420px,70vw);opacity:0;transition:opacity 2.5s;filter:brightness(.8)}
 #end p{opacity:0;transition:opacity 2.5s}
 #end .v{opacity:1}
@@ -30,9 +37,11 @@ input[type=checkbox]{width:1.1em;height:1.1em;accent-color:#cfd3cc}
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script></head>
 <body><canvas id="c"></canvas>
 <div id="wh"></div>
-<div class="s on" id="menu"><h1>CINTA 6</h1><p>Ponte los cascos. Apaga la luz.</p><div id="btns"><p class="dim" id="ld">Cargando…</p></div></div>
+<div id="over"><h2>TE HA COGIDO</h2><p id="ovt" data-as-is></p><p class="dim">[ESC]   Menú</p></div>
+<div class="s on" id="menu"><h1 data-as-is>CINTA 6</h1><p>Ponte los cascos. Apaga la luz.</p><div id="btns" data-as-is><p class="dim" id="ld" data-as-is>Cargando…</p></div><div id="lang" data-as-is><button data-l="es" class="sel" lang="es">Español</button><span class="dim">·</span><button data-l="en" lang="en">English</button></div></div>
 <div class="s" id="pause"><button data-a="seguir">Seguir</button><button data-a="pista">Pista</button><button data-a="cinta">Volver a ver la última cinta</button><button data-a="ajustes">Ajustes</button><button data-a="salir">Salir al inicio</button></div>
 <div class="s" id="opts"><table>
+<tr><td>Idioma</td><td data-as-is><select id="idioma"><option value="es">Español</option><option value="en">English</option></select></td></tr>
 <tr><td>Calidad</td><td><select id="calidad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></td></tr>
 <tr><td>Imagen</td><td><select id="formato"><option value="4:3">4:3, como en 2001</option><option value="16:9">Panorámica</option></select></td></tr>
 <tr><td>Volumen</td><td><input type="range" id="vol" min="0" max="100"></td></tr>
@@ -40,5 +49,5 @@ input[type=checkbox]{width:1.1em;height:1.1em;accent-color:#cfd3cc}
 <tr><td>Sensibilidad del ratón</td><td><input type="range" id="sens" min="0" max="100"></td></tr>
 <tr><td>Invertir el eje vertical</td><td><input type="checkbox" id="invertir"></td></tr></table>
 <p class="dim">[W][A][S][D] moverse · [MAYÚS] correr · [E] usar, coger, esconderse<br>[F] visión nocturna · [RUEDA] zoom · [Q] encender o apagar la cámara<br>[R] cambiar batería · [H] pista · [ESC] pausa</p><button data-a="volver">Volver</button></div>
-<div class="s" id="end"><img src="assets/dec/et6.webp" alt="Cinta 6"><p id="e1">Alguien tendrá que entrar a buscarte.</p><div id="cred"></div></div>
+<div class="s" id="end"><img src="assets/dec/et6.webp" alt="Cinta 6"><p id="e1">Alguien tendrá que entrar a buscarte.</p><div id="cred" data-as-is></div></div>
 <script type="module" src="src/main.js"></script></body></html>

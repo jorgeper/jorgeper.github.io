@@ -1,4 +1,5 @@
 // Hints. [H] at any time; each press on the same goal says a little more. Offered on screen when nothing has happened for a while.
+import {tr} from './idioma.js';
 export const goal=g=>{
   const s=g.s,b=g.beat;
   if(g.final)return{id:'fin',es:['Corre a la puerta de la calle.'],en:'Run to the front door, where you came in.'};
@@ -14,6 +15,6 @@ export const goal=g=>{
   return{id:'-',es:['Espera.'],en:'Wait.'}};
 export class Pistas{
   constructor(g){this.g=g;this.id='';this.n=0;this.t=0;this.at=150}
-  key(){const g=this.g,q=goal(g);if(q.id!==this.id){this.id=q.id;this.n=0}const x=q.es[Math.min(this.n,q.es.length-1)];this.n++;this.t=0;this.at=120;g.hintQ=[];g.hint='';if(g.camOn)g.say(x.replace(/[\[\]]/g,''),6);else{g.lateHint=x.replace(/[\[\]]/g,'');g.after(6,()=>{g.lateHint=''})}}
+  key(){const g=this.g,q=goal(g);if(q.id!==this.id){this.id=q.id;this.n=0}const x=tr(q.es[Math.min(this.n,q.es.length-1)]).replace(/[\[\]]/g,'');this.n++;this.t=0;this.at=120;g.hintQ=[];g.hint='';if(g.camOn){g.say('');g.msg=x;g.msgT=6}else{g.lateHint=x;g.after(6,()=>{g.lateHint=''})}}
   step(dt){const g=this.g,q=goal(g);if(q.id!==this.id){this.id=q.id;this.n=0;this.t=0;this.at=150}if(g.st.on||g.dark||g.live||g.final||g.hidden||g.mode!=='play')return;if((this.t+=dt)>this.at&&!g.hintQ.length){this.t=0;this.at=120;g.hints([[0,9,'[H] pista',()=>this.t<0]])}}
 }

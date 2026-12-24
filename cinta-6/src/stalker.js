@@ -34,8 +34,8 @@ export class Stalker{
     const sees=this.see();
     // --- noticing the camera
     if(['come','search','leave','listen'].includes(this.mode)){
-      let k=0;if(g.hidden){if(cam&&d<4.5)k=.42*(g.nv?1.5:1)}else if(sees){if(cam&&d<(g.nv?8.5:5.5))k=(g.nv?.95:.6)*(d<3?1.7:1);else if(!cam&&d<1.7)k=.45}
-      this.aware=Math.max(0,Math.min(1,this.aware+(k?k:-.25)*dt));
+      let k=0;if(g.hidden){if(cam&&d<4.5)k=.28*(g.nv?1.4:1)}else if(sees){if(cam&&d<(g.nv?8.5:5.5))k=(g.nv?.55:.38)*(d<3?1.8:1);else if(!cam&&d<1.7)k=.45}
+      this.aware=Math.max(0,Math.min(1,this.aware+(k?k/(1+.5*(g.mercy||0)):-.25)*dt));
       if(!g.hidden&&d<.75)this.aware=1;
       if(this.aware>=1){if(g.hidden){if(d<1.9){g.caught();return}if(!this.pull){this.pull=1;const f=g.hidden.lean;this.go(f[0],f[1],2.7);this.mode='pull'}}else this.chase()}
     }
@@ -46,7 +46,7 @@ export class Stalker{
       case'pull':if(arrived||d<1.7)g.caught();break;
       case'chase':{const q=g.hidden&&this.lost?g.hidden.lean:[p.x,p.z];if((this.rt=(this.rt||0)-dt)<=0||arrived){this.rt=.22;if(!this.go(q[0],q[1],this.csp)){this.rt=.6}}c.p.crawl+=((this.csp>2.2?1:0)-c.p.crawl)*Math.min(1,dt*2.5);c.jaw+=(.55-c.jaw)*Math.min(1,dt*2);
         if(g.hidden){if(cam&&(d<3.4)){g.caught();return}if(!cam&&!this.lost){this.lost=1;this.csp=1.3}if(this.lost&&d<1.5){this.mode='search';this.t=0;c.p.crawl=0;c.jaw=0;this.aware=0;this.lost=0;this.plan(true)}}
-        else{this.lost=0;if(!this.final)this.csp=Math.min(2.95,this.csp+dt*.35);if(d<.72&&Math.abs(c.pos.y-p.y)<1.3){g.caught();return}if(!this.final&&!sees&&!cam&&d>5){this.mode='come';this.aware=0;c.p.crawl=0;c.jaw=0}}}break;
+        else{this.lost=0;if(!this.final){this.ct=(this.ct||0)+dt;/* slower than he can run, until he has had time to think */this.csp=Math.min(this.ct<9+4*(g.mercy||0)?2.35:2.8,this.csp+dt*.3)}if(d<.70&&Math.abs(c.pos.y-p.y)<1.3){if(this.final&&g.swipe())break;g.caught();return}if(!this.final&&!sees&&!cam&&d>5){this.mode='come';this.aware=0;c.p.crawl=0;c.jaw=0}}}break;
     }
     if(this.on){c.update(dt,g.eye);this.warn(dt,d)}
   }
@@ -54,5 +54,5 @@ export class Stalker{
   plan(first){const g=this.g,h=g.hidden,p=g.pos;this.spots=[];this.pause=first?1.2:.8;this.near=first&&h;this.did=0;this.pull=0;const rm=g.world.L.rooms[g.world.roomAt(p.x,p.z)]||null;const rnd=()=>{if(!rm)return[p.x,p.z];for(let i=0;i<30;i++){const x=rm.x[0]+R()*(rm.x[1]-rm.x[0]),z=rm.z[0]+R()*(rm.z[1]-rm.z[0]);if(g.world.dist(x,z)>.28&&Math.hypot(x-p.x,z-p.z)>1.3)return[x,z]}return[p.x,p.z]};
     const a=rnd(),b=rnd();this.spots.push([...a,1.4]);if(h)this.spots.push([h.lean[0],h.lean[1],5.2,.65,1]);this.spots.push([...b,1.8]);if(R()<.5&&h)this.spots.push([h.lean[0],h.lean[1],2.4,.8,1])}
   leave(){this.c.p.lean=0;this.c.p.crawl=0;this.c.jaw=0;const p=this.g.pos;const o=LAIRS.map(l=>[l,Math.hypot(l[0]-p.x,l[1]-p.z)]).filter(q=>q[1]>5&&!this.g.nav.los(q[0][0],q[0][1],p.x,p.z)).sort((a,b)=>a[1]-b[1]);this.mode='leave';this.t=0;for(const[l]of o)if(this.go(l[0],l[1],1.15))return;this.off();this.next=50}
-  chase(){if(this.mode==='chase')return;this.mode='chase';this.csp=1.9;this.rt=0;this.lost=0;const g=this.g;g.au.play('aviso',{pos:this.c.head,vol:1,ref:3});g.glitch(.5)}
+  chase(){if(this.mode==='chase')return;this.mode='chase';this.csp=1.5;this.ct=0;this.rt=0;this.lost=0;const g=this.g;g.au.play('aviso',{pos:this.c.head,vol:1,ref:3});g.glitch(.5)}
 }

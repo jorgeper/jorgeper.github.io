@@ -6,7 +6,7 @@ Todo lo que incluye el juego se puede redistribuir libremente.
 |---|---|---|
 | Texturas de paredes, suelos, maderas, metales y telas | [Poly Haven](https://polyhaven.com/textures) (adaptadas) | CC0 1.0 |
 | Muebles y objetos (lista abajo) | [Poly Haven](https://polyhaven.com/models) (simplificados) | CC0 1.0 |
-| Malla humana de partida de la criatura y de las personas | [Human Base Meshes](https://www.blender.org/download/demo-files/), Blender Studio (muy modificada) | CC0 1.0 |
+| Malla humana de partida de la criatura, de las personas y de la mano | [Human Base Meshes](https://www.blender.org/download/demo-files/), Blender Studio (muy modificada) | CC0 1.0 |
 | Grabaciones de sonido (lista abajo) | [OpenGameArt](https://opengameart.org) (editadas y mezcladas) | CC0 1.0 |
 | Nana «Duérmete niño» | Melodía tradicional, sintetizada para el juego | Dominio público |
 | three.js | [threejs.org](https://threejs.org) | MIT (`vendor/three/LICENSE`) |

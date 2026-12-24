@@ -24,6 +24,8 @@ const PLAIN={
   tela_neg:{color:0x1b1713,rough:.9}, baquelita:{color:0x120d0a,rough:.3}, vidrio:{color:0x5d5f58,rough:.05,op:.35}, canutillo:{color:0x7b5a34,rough:.35}, hollin:{color:0x060505,rough:1}, pozo:{color:0x0b0a08,rough:.12}, cortinilla:{set:'lino',size:.6,color:0x8d8a78,ds:1}, faldas:{set:'terciopelo',size:.5,color:0x9a8f84,ds:1}, colchon:{set:'lino',size:.5,ds:1}, mesa:{set:'mesa',size:1.2},
   sabana:{set:'lino',size:.55,color:0xb8b2a2,ds:1}, lino_sucio:{set:'lino',size:.5,color:0x4f473a,ds:1}, saco:{set:'saco',size:.16,color:0x8d8068,ns:2.2}, carne:{color:0x4a3a33,rough:.42}, cera:{color:0xb9ad90,rough:.35},
   tela_muneca:{color:0x6d6658,rough:.95}, encaje:{set:'lino',size:.22,color:0x8f8875,ds:1}, porcelana:{color:0xc4bdb0,rough:.16}, zapato:{color:0x1c1512,rough:.28}, ojo_muneca:{color:0x8d9296,rough:.05}, pelo_muneca:{color:0x120d0a,rough:.45}, cuenta:{color:0x1d120c,rough:.25}, diente_viejo:{color:0x9c8c66,rough:.25},
+  abrigo:{set:'lino',size:.35,color:0x3a4049,rough:.92,ns:1.5}, tejano:{set:'lino',size:.25,color:0x262d37,ns:1.5},
+  mochila:{set:'lino',size:.18,color:0x24262a,rough:.8,ns:1.3}, cascos:{color:0x1a1b1d,rough:.35}, almohadilla:{color:0x0c0c0d,rough:.8}, pelo:{color:0x120e0b,rough:.5,ds:1},
   terciopelo:{set:'terciopelo',size:.4}, chaqueta:{set:'lino',size:.35,color:0x2b3038,rough:.95,ns:1.6,folds:1}, vaquero:{set:'lino',size:.25,color:0x20262f,ns:1.6,folds:.7}, wine_bottles_01_wine_red:{color:0x0d1410,rough:.06}, wine_bottles_01_wine_clear:{color:0x3a4038,rough:.05}, wine_bottles_01_wine_light_red:{color:0x151a12,rough:.06}, lamps_classic_chandelier_1:{color:0x9a9688,rough:.15},
 };
 const PARS=`uniform vec4 uFill;uniform vec3 uAmb;uniform float uMoon,uTime;`;
