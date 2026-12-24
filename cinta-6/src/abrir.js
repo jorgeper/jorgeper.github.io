@@ -32,9 +32,9 @@ export class Abrir{
   /** the tapes were filmed with everything shut */
   clip(on){for(const k in this.q){const q=this.q[k];this.set(q,on||!q.open?0:1);q.T.visible=!on&&this.g.s.tapes<q.n}}
   things(P,rm){const g=this.g,s=g.s;for(const k in this.q){const q=this.q[k];if(s.tapes!==q.n-1||rm!==q.room||(k==='horno'&&!g.beat.hide))continue;if(!q.open)P(q.a.x,q.a.y,q.a.z,q.label,()=>this.go(q),1.9);else if(q.t>=q.dur*.8)P(q.tp.x,q.tp.y,q.tp.z,'Coger la cinta '+q.n,()=>g.take(q.n),2.0)}}
-  go(q){const g=this.g;q.open=true;q.t=-q.lead;q.fast=q.k==='horno'&&g.sus.rata();q.on=false;g.mano.open(q,q.fast);g.freeze=Math.max(g.freeze,q.fast?q.lead:q.dur+q.lead+.25);g.vel.set(0,0,0);g.zoomT=0;if(!q.fast)this.act=q}
-  /** the tape comes to his hand */
-  grab(n){const T=this.tapes[n],m=this.g.mano;if(!T)return;this.g.world.scene.attach(T);m.pick(T,()=>{T.visible=false},true,null,Object.values(this.q).find(q=>q.n===n)?.up)}
+  go(q){const g=this.g;q.open=true;q.t=0;q.fast=q.k==='horno'&&g.sus.rata();q.on=false;g.freeze=Math.max(g.freeze,q.fast?.1:q.dur+.25);g.vel.set(0,0,0);g.zoomT=0;if(!q.fast)this.act=q}
+  /** the tape goes into his camera */
+  grab(n){const T=this.tapes[n],m=this.g.mano;if(!T)return;this.g.world.scene.attach(T);m.pick(T,()=>{T.visible=false},Object.values(this.q).find(q=>q.n===n)?.up)}
   step(dt){const g=this.g;
     for(const k in this.q){const q=this.q[k];if(!q.open||q.t>9)continue;q.t+=dt;if(q.t<0)continue;if(!q.on){q.on=true;if(q.fast)g.sus.horno();g.au.play(q.snd,{pos:q.a,vol:q.fast?.5:.8,ref:1.3,rev:.5,rate:q.fast?1.6:1})}const d=q.fast?.17:q.dur,x=q.t/d;let y;
       if(k==='horno')y=x<1?x*x:1-.075*Math.abs(Math.sin((x-1)*(q.fast?.9:5)))*Math.exp(-(x-1)*(q.fast?.35:2.4));

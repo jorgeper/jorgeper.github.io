@@ -39,7 +39,7 @@ export class Vivo{
   odd(dt){
     const g=this.g,a=g.au,b=g.beat,s=g.s,p=g.pos,moving=Math.hypot(g.vel.x,g.vel.z)>.6;
     if(this.hum){const q=this.hum.q;if(Math.hypot(q.x-p.x,q.z-p.z)<3.8||g.st.on||g.hidden||(this.hum.t-=dt)<0){this.hum.h.stop(.06);this.hum=null}}
-    if(!b.t1||g.dev.calm||g.st.on||g.dark||g.live||g.final||g.hidden||g.mode!=='play'||g.sus.c||g.sus.v||g.sus.r||!g.camOn||(s.tapes===3&&!b.hide)){this.wt=Math.max(this.wt,14);return}
+    if(!b.t1||g.dev.calm||g.st.on||g.dark||g.live||g.final||g.hidden||g.mode!=='play'||g.sus.c||g.sus.v||g.sus.r||g.sus.f||!g.camOn||(s.tapes===3&&!b.hide)){this.wt=Math.max(this.wt,14);return}
     this.walkT=moving?this.walkT+dt:this.walkT;
     if((this.wt-=dt)>0){if(!moving)this.walkT=0;return}
     s.odd??=[];let k=DECK.find(x=>!s.odd.includes(x)&&(b.t2||DECK.indexOf(x)<4)&&(b.hide||DECK.indexOf(x)<7));const again=!k;if(!k){if(s.odd.length<DECK.length){this.wt=10;return}k=this.nx??=pick(LATER)}

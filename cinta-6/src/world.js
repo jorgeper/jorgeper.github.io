@@ -16,7 +16,7 @@ export class World{
     for(const p of P)if(this.lib[p.m])this.place(p);
     this.buildDoors();this.buildDecals();this.buildLamp();this.buildDust();this.buildField();
   }
-  prep(s){s.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;if(m.map||m.normalMap){m.metalness*=.55;if(m.normalMap)m.normalScale.setScalar(1);if(m.transparent&&m.opacity>=1){m.alphaTest=.4;m.transparent=false}for(const k of['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=4;if(m.roughnessMap&&m.metalnessMap){}patchProp(m)}else o.material=o.geometry.attributes.color&&m.name==='sabana'?vcol(m.name):plain(m.name)});return s}
+  prep(s){s.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=o.material;if(m.map||m.normalMap){m.metalness*=.55;if(m.normalMap)m.normalScale.setScalar(1);if(m.transparent&&m.opacity>=1){m.alphaTest=.4;m.transparent=false}for(const k of['map','normalMap','roughnessMap'])if(m[k])m[k].anisotropy=4;if(m.roughnessMap&&m.metalnessMap){}patchProp(m)}else o.material=o.geometry.attributes.color&&/^(sabana|jamon|muerto|soga|hierro_vc|arpillera)$/.test(m.name)?vcol(m.name):plain(m.name)});return s}
   make(name){return this.lib[name].clone()}
   place(p){
     const o=this.make(p.m);o.position.fromArray(p.p);const r=p.r??0;Array.isArray(r)?o.rotation.set(r[0],r[1],r[2],'YXZ'):o.rotation.y=r;const s=p.s??1;Array.isArray(s)?o.scale.fromArray(s):o.scale.setScalar(s);

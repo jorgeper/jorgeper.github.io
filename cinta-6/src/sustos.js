@@ -1,4 +1,4 @@
-// The scares that are not her. Four in the whole game, once each, and each one has something real behind it.
+// The scares that are not her. Five in the whole game, once each. Four have something real behind them; the fifth is only footsteps.
 // None in the first minutes, none after tape 3 (the battery has that one) and none while he hides: there he has to trust his ears.
 import * as THREE from 'three';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,R=Math.random,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -14,7 +14,7 @@ export class Sustos{
     this.crt=new THREE.Mesh(new THREE.PlaneGeometry(.345,.275),new THREE.MeshBasicMaterial({map:t,color:new THREE.Color(5,5,5)}));this.crt.position.copy(TV);S.add(this.crt);this.fl=0}
   hide(){this.rat.visible=false;this.crt.visible=false}
   /** as the save has it */
-  reset(){this.hide();this.c=this.v=this.r=null;this.fl=0;this.q=0;this.casa();this.sit(!!this.g.beat.s2);this.lie(!!this.g.beat.s3)}
+  reset(){this.hide();this.c=this.v=this.r=this.f=null;this.fl=0;this.q=this.qf=0;this.casa();this.sit(!!this.g.beat.s2);this.lie(!!this.g.beat.s3)}
   /** the armchair faced the television. Now it faces the door */
   sit(k){this.arm.rotation.y=k?TURN:this.armr}
   jolt(k,down=0){this.fl=Math.max(this.fl,k);this.dn=down}
@@ -37,6 +37,18 @@ export class Sustos{
     const f=Math.atan2(-(SEAT[0]-g.pos.x),-(SEAT[2]-g.pos.z));if(Math.abs(wrap(f-g.yaw))<.55)v.seen=(v.seen||0)+dt;
     if((v.seen>1.0&&v.t>1.8)||v.t>6.1){v.s.stop(.03);a.play('apaga',{pos:TV,vol:.9,ref:2});this.crt.visible=false;L.intensity=0;L.color.setHex(0x9fb8e8);L.position.set(.3,1.9,1.6);g.dollAt(2);g.glitch(.5);g.cc.cut();this.v=null;g.beds();g.evT=22}
   }
+  // ---------- the footsteps: bare feet from the far end of the hallway, up to the door of the room he is in. They wait. Then they run
+  pies(z0,z1){const g=this.g;g.beat.pies=1;g.save();this.f={t:0,w:1.2,z:z0,z0,z1,d:Math.sign(z1-z0),n:0,m:'come',tp:g.s.tapes};g.evT=30;g.vivo.wt=Math.max(g.vivo.wt,45);for(const k of['casa','viento'])g.au.loop(k,k,.05,{t:1.5})}
+  runPies(dt){
+    const g=this.g,f=this.f,p=g.pos,a=g.au,end=()=>{this.f=null;g.beds();g.evT=20};
+    if(g.st.on||g.dark||g.live||g.dev.calm||g.s.tapes!==f.tp){if(f.m==='come')g.beat.pies=0;/* cut short before it got anywhere: it may come again */return end()}
+    const step=(vol,rate)=>{const q=V(-.25+.12*(f.n%2?1:-1),.05,f.z),d=Math.hypot(q.x-p.x,q.z-p.z);a.play('pie'+f.n++%6,{pos:q,vol,rate,ref:2.6,rev:1,free:1,lp:Math.max(700,3000-190*d)})};
+    if(f.m!=='run'&&(g.world.roomAt(p.x,p.z)==='pasillo'||Math.hypot(p.x+.25,p.z-f.z)<1.3)){f.m='run';f.w=.28;f.k=0}          // he comes out to look
+    if((f.w-=dt)>0)return;
+    if(f.m==='come'){f.z+=f.d*.95;if((f.z1-f.z)*f.d<=0){f.z=f.z1;f.m='wait'}step(.95,.86+.05*R());f.w=f.m==='wait'?2.7:.66+.10*R()+(f.n===7?.9:0)}
+    else if(f.m==='wait'){f.m='run';f.k=0;f.w=1.5;g.glitch(.22);a.play('aliento',{pos:V(-.35,1.5,f.z),vol:.9,ref:1.5,rev:.6,free:1,lp:3200})}
+    else{f.z-=f.d*1.25;f.k++;step(1.15,1.2+.08*R());f.w=.155+.02*R();if((f.z-f.z0)*f.d<=0||f.k>14)end()}
+  }
   // ---------- the oven
   /** whether the rat is still in there */
   rata(){const g=this.g;return !(g.beat.s3||g.st.on||g.dev.calm)}
@@ -56,8 +68,9 @@ export class Sustos{
   // ---------- every frame of play, once the camera is in place
   step(dt){
     const g=this.g,b=g.beat,w=g.world,p=g.pos,free=!g.dev.calm&&!g.st.on&&!g.dark&&!g.live&&!g.final&&!g.hidden&&g.mode==='play';
-    if(this.c)this.runSilla(dt);if(this.r)this.runHorno(dt);
+    if(this.c)this.runSilla(dt);if(this.r)this.runHorno(dt);if(this.f)this.runPies(dt);
     if(b.t2&&!b.s2&&g.s.tapes===2&&free&&w.roomAt(p.x,p.z)==='salon'){this.q+=dt;if(this.q>1.2&&(Math.hypot(p.x+1.05,p.z+6.4)<.8||Math.hypot(p.x+2.6,p.z+9.2)<.85)){b.s2=1;g.save();this.v={t:0}}}
+    if(!b.pies&&free&&!this.c&&!this.v&&!g.vivo.hum){const k=w.roomAt(p.x,p.z),A=b.s1&&g.s.tapes===1&&k==='salon',B=b.gate&&g.s.tapes===2&&k==='nina';this.qf=A||B?this.qf+dt:0;if(this.qf>2.5)A?this.pies(-17.5,-6.5):this.pies(-7.8,-18.8)}
     if(this.v)this.runTele(dt);
     if(b.t4&&!b.s4&&g.s.tapes===4&&free&&p.y<-1.15&&w.roomAt(p.x,p.z)==='escalera'&&Math.abs(w.doors.bodega.ang)>.3){b.s4=1;g.save();const d=w.doors.bodega,q=V(-5.5,.95,-14.15);d.speed=.75;w.setDoor('bodega',false);g.evT=24;for(const k of['casa','viento'])g.au.loop(k,k,.06,{t:.8});g.au.play('puerta_lenta',{pos:q,vol:1,ref:3,rev:.9,free:1});g.after(4.2,()=>{g.au.play('pestillo',{pos:q,vol:1,ref:3,rev:.9,free:1});g.after(3,()=>g.mode==='play'&&!g.live&&g.beds())})}
     // the hands holding the camera jump too
