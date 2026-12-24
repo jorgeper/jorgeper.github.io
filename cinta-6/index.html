@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Cinta 6</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:VT323;src:url(assets/fonts/VT323-Regular.ttf)}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#cfd3cc;font:26px/1.35 VT323,monospace;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;margin:auto;display:block}
+body.play{cursor:none}
+.s{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.4em}
+.s.on{display:flex}
+h1{font-size:92px;font-weight:400;letter-spacing:.08em;margin:0 0 .15em;color:#e6e9e2}
+p{margin:.1em 0;max-width:34em}
+.dim{color:#8b9088}
+button,select,input{font:inherit;color:inherit;background:none;border:0;outline:0}
+button{cursor:pointer;padding:.12em .8em;letter-spacing:.03em}
+button:hover,button:focus-visible{background:#cfd3cc;color:#000}
+#btns{display:flex;flex-direction:column;margin-top:1.4em;min-height:7.5em}
+#pause,#opts{background:rgba(0,0,0,.82)}
+#opts table{border-spacing:1.4em .35em;text-align:left}
+#opts td:last-child{text-align:right}
+select option{background:#000}
+select:focus-visible,input:focus-visible{outline:1px solid #cfd3cc}
+input[type=range]{width:9em;accent-color:#cfd3cc;vertical-align:middle}
+input[type=checkbox]{width:1.1em;height:1.1em;accent-color:#cfd3cc}
+#wh{position:fixed;left:0;right:0;bottom:9vh;text-align:center;color:#3f423d;pointer-events:none;transition:opacity 1.2s;opacity:0}
+#end img{width:min(420px,70vw);opacity:0;transition:opacity 2.5s;filter:brightness(.8)}
+#end p{opacity:0;transition:opacity 2.5s}
+#end .v{opacity:1}
+#cred{font-size:20px;color:#6f746c;margin-top:1.6em}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script></head>
+<body><canvas id="c"></canvas>
+<div id="wh"></div>
+<div class="s on" id="menu"><h1>CINTA 6</h1><p>Ponte los cascos. Apaga la luz.</p><div id="btns"><p class="dim" id="ld">Cargando…</p></div></div>
+<div class="s" id="pause"><button data-a="seguir">Seguir</button><button data-a="pista">Pista</button><button data-a="cinta">Volver a ver la última cinta</button><button data-a="ajustes">Ajustes</button><button data-a="salir">Salir al inicio</button></div>
+<div class="s" id="opts"><table>
+<tr><td>Calidad</td><td><select id="calidad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option></select></td></tr>
+<tr><td>Imagen</td><td><select id="formato"><option value="4:3">4:3, como en 2001</option><option value="16:9">Panorámica</option></select></td></tr>
+<tr><td>Volumen</td><td><input type="range" id="vol" min="0" max="100"></td></tr>
+<tr><td>Brillo</td><td><input type="range" id="luz" min="0" max="100"></td></tr>
+<tr><td>Sensibilidad del ratón</td><td><input type="range" id="sens" min="0" max="100"></td></tr>
+<tr><td>Invertir el eje vertical</td><td><input type="checkbox" id="invertir"></td></tr></table>
+<p class="dim">[W][A][S][D] moverse · [MAYÚS] correr · [E] usar, coger, esconderse<br>[F] visión nocturna · [RUEDA] zoom · [Q] encender o apagar la cámara<br>[R] cambiar batería · [H] pista · [ESC] pausa</p><button data-a="volver">Volver</button></div>
+<div class="s" id="end"><img src="assets/dec/et6.webp" alt="Cinta 6"><p id="e1">Alguien tendrá que entrar a buscarte.</p><div id="cred"></div></div>
+<script type="module" src="src/main.js"></script></body></html>

@@ -1,0 +1,18 @@
+// Developer mode, Ctrl+D. Only on this machine, or with ?dev in the address, so that the person it was made for cannot fall into it.
+import {goal} from './pistas.js';
+const T=[['calm','No scares','No monster, no jump scares, no strange sounds. The doll and the body are gone too.'],['bright','Bright rooms','See everything, with or without night vision.'],['power','Endless battery',''],['god','Cannot be caught','The monster is there but gives up when she reaches you.'],['fast','Walk fast','']];
+const J=['Start','After tape 1','After tape 2','After tape 3','After tape 4','Tape 5','Final run'];
+export function mountDev(g,ui){
+  const css=document.createElement('style');css.textContent=`#dev{position:fixed;inset:0;display:none;background:rgba(0,0,0,.95);z-index:5;align-items:center;justify-content:center;font-size:24px;cursor:default}#dev.on{display:flex}#dev>div{width:min(780px,92vw);text-align:left}#dev h2{font-weight:400;font-size:34px;margin:0 0 .5em}#dev h3{font-weight:400;font-size:24px;margin:1.1em 0 .3em;color:#8b9088}#dev label{display:grid;grid-template-columns:1.6em 1fr;align-items:center;padding:.16em 0;cursor:pointer}#dev small{grid-column:2;font-size:19px;color:#8b9088;line-height:1.15}#dev .j{display:flex;flex-wrap:wrap;gap:.4em}#dev .j button{border:1px solid #6f746c;padding:.1em .6em}#dev p{max-width:none}#devb{position:fixed;left:10px;bottom:6px;font-size:18px;color:#8b9088;z-index:4;pointer-events:none}`;document.head.append(css);
+  const D=document.createElement('div');D.id='dev';D.innerHTML=`<div><h2>Developer mode</h2>${T.map(([k,n,d])=>`<label><input type="checkbox" data-k="${k}"><span>${n}</span>${d?`<small>${d}</small>`:''}</label>`).join('')}<h3>What to do now</h3><p id="devgo"></p><h3>Jump to (replaces the saved game)</h3><div class="j">${J.map((n,i)=>`<button data-j="${i}">${n}</button>`).join('')}</div><h3></h3><div class="j"><button data-x="skip">Skip this tape</button><button data-x="close">Back to the game (Ctrl+D)</button></div></div>`;document.body.append(D);
+  const B=document.createElement('div');B.id='devb';document.body.append(B);
+  const me={open:false},store=()=>localStorage.setItem('cinta6.dev',JSON.stringify(g.dev));
+  const badge=()=>{const on=T.filter(t=>g.dev[t[0]]).map(t=>t[1].toLowerCase());B.textContent=on.length?'DEV: '+on.join(' · '):''};
+  const set=(k,v)=>{g.setDev(k,v);g.au.calm=!!g.dev.calm;store();badge()};
+  try{const q=JSON.parse(localStorage.getItem('cinta6.dev')||'{}');for(const[k]of T)if(q[k])set(k,true)}catch(e){}
+  const open=()=>{me.open=true;const inGame=g.mode!=='menu'&&g.mode!=='end';if(inGame){g.paused=true;g.keys={};g.au.c.suspend();document.exitPointerLock?.()}document.body.classList.remove('play');for(const i of D.querySelectorAll('[data-k]'))i.checked=!!g.dev[i.dataset.k];D.querySelector('#devgo').textContent=inGame&&g.s?goal(g).en:'Start or continue a game first.';D.querySelector('[data-x=skip]').style.display=g.mode==='clip'?'':'none';D.classList.add('on')};
+  const close=()=>{me.open=false;D.classList.remove('on');if(g.mode==='menu')ui.menu();else if(g.mode!=='end')ui.start(()=>{})};
+  D.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)set(k,e.target.checked)});
+  D.addEventListener('click',e=>{const q=e.target.dataset;if(q.j!=null){me.open=false;D.classList.remove('on');ui.start(()=>g.goto(+q.j))}else if(q.x==='close')close();else if(q.x==='skip'){g.endClip();close()}});
+  addEventListener('keydown',e=>{if(e.code==='KeyD'&&(e.ctrlKey||e.metaKey)&&!e.altKey){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&g.mode!=='end'&&g.vivo)me.open?close():open()}else if(me.open){e.stopImmediatePropagation();if(e.code==='Escape')close()}},true);
+  return me}
