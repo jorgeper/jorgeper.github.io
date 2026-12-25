@@ -9,7 +9,7 @@
 
 
 
-<link rel="stylesheet" crossorigin href="./chunk-pq8dv7a1.css"><script type="module" crossorigin src="./chunk-8b88rpnb.js"></script></head>
+<link rel="stylesheet" crossorigin href="./chunk-kxvgswqc.css"><script type="module" crossorigin src="./chunk-fznb708a.js"></script></head>
 <body>
 <tofu-shell name="Tofu" logo="icon.svg" user="Ada Lovelace">
   <a slot="nav" href="./">Components</a>
@@ -872,6 +872,20 @@
             </nav>
             <div class="t-bar-end">
               <button class="t-btn icon quiet" type="button" aria-label="Upload"><tofu-icon name="upload"></tofu-icon></button>
+            </div>
+          </div>
+        </header>
+      </div></div>
+      <p>The app's icon is <code>--t-logo</code> across (32px) in every app, and the bar is no taller for it: a picture, as at the top of this page; what an app gives in <code>slot="logo"</code>, which is drawn as the inline <code>&lt;svg&gt;</code> in the bar above is; or the first letter of its name when it has neither, as below. An app that draws its own picture in a bar it writes gives it the class <code>t-logo</code>, as that bar does: the class sizes it and keeps the bar from growing. <code>var(--t-logo)</code> is the size alone, for something else that has to match the icon.</p>
+      <div class="ex"><div class="ex-live demo-bar">
+        <header class="t-bar">
+          <div class="t-bar-in">
+            <a class="t-brand" href="#bar">
+              <span class="t-app-icon t-logo">N</span>
+              <span class="t-brand-name">Notes</span>
+            </a>
+            <div class="t-bar-end">
+              <button class="t-btn small" type="button">New note</button>
             </div>
           </div>
         </header>
